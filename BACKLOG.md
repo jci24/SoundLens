@@ -1,6 +1,6 @@
 # SoundLens Backlog
 
-Last updated: 2026-07-21
+Last updated: 2026-07-22
 
 This backlog reflects the immediate product direction: focused A/B comparison of repeated recordings with deterministic evidence, drill-down, grounded explanation, and report export. The later agentic Copilot initiative is sequenced in `ROADMAP.md` and is not yet part of the ordered implementation queue.
 
@@ -186,32 +186,35 @@ Priority:
 - Tests or evals: malformed metadata, duplicate source, deceptive publisher host, unsafe URL, and canonicalization cases are covered; abstract-only access, staleness, applicability, disagreement, and privacy-query evaluation remain follow-ups.
 - Validation gate: every displayed research claim resolves to a validated source reference.
 
-### Product discovery. Validate the automotive NVH workflow hypothesis
+### Product discovery. Validate the cross-domain investigation problem and first segment
 
 User value:
-- The next product and analysis decisions reflect observed automotive NVH work rather than vendor descriptions or founder assumptions.
+- The next product and analysis decisions reflect observed, costly investigation work in one coherent acoustic product-development segment rather than vendor descriptions or founder assumptions.
 
 Discovery boundary:
-- Interview automotive NVH engineers, test or validation engineers, technical leads, and test-lab stakeholders using `docs/product/analysis-capability-discovery.md`.
-- Test the proposed reference-versus-candidate workflow, current-tool strengths, metadata and comparability needs, analysis repetition, result triage, reporting effort, buyer roles, deployment constraints, and willingness to run a paid pilot.
-- Retain industrial machinery as an adjacent comparison point rather than silently assuming automotive is final.
+- Conduct recent-work interviews across automotive NVH, industrial machinery, appliances or product sound, electroacoustics, hearing devices, consultancies, and test laboratories using `docs/product/analysis-capability-discovery.md`.
+- Separate each example into trigger, functional job, friction, and material consequence; test whether fragmented context and evidence are more fundamental than setup, analysis, tool count, or reporting alone.
+- Test current-tool strengths, metadata and comparability needs, analysis repetition, result triage, evidence reuse, buyer roles, deployment constraints, and willingness to commit to a paid pilot.
+- Keep automotive NVH as the leading hypothesis without locking public positioning or implementation to it.
 - Do not implement a new analysis, choose a standards claim, or commit to a domain pack during this task.
 
 Acceptance criteria:
-- at least three relevant direct conversations are recorded with supporting and disconfirming evidence
-- at least one participant walks through a recent real comparison and reporting workflow rather than answering only hypothetical questions
+- the next checkpoint contains at least three relevant direct conversations with supporting and disconfirming evidence, including one recent-workflow walkthrough
+- the broader study targets 12-16 interviews and 3-5 observed workflows across the active segments before declaring one cross-domain problem validated
 - typical and worst-case recording, channel, operating-condition, and reporting scale are captured
 - the study tests whether a 40–50% active-time reduction is valuable and plausible without presenting it as achieved
 - user, technical champion, economic buyer, and adoption blockers are validated or revised
 - requested analyses are grouped by workflow and decision, with prioritization limited to comparable metrics, validated rules, or user tolerances
-- the output recommends one next wedge, further discovery, a prototype, or rejection of the automotive hypothesis
+- one coherent segment reaches the validation threshold defined in `docs/product/validation.md`, or the output explicitly recommends further discovery, a prototype, or rejection/reframing
+- the synthesis distinguishes frequency, severity, shared structure, current-solution gap, and commercial importance
 - any implementation recommendation is rewritten as a separate thin-slice prompt and approved before branch creation
 
 Proposed artifact:
 - a second dated synthesis under `docs/product/research/` containing anonymized direct evidence and links to private source notes kept outside the public repository
+- the current desk-research correction is recorded in `docs/product/research/2026-07-22-problem-hypothesis-synthesis.md`
 
 Priority:
-- high, parallel product work; complete before changing public positioning or expanding the deterministic analysis catalogue
+- high, parallel product work; complete the relevant evidence gate before changing public positioning, selecting a segment, or expanding the deterministic analysis catalogue
 
 Next implementation decision:
 - choose one bounded slice only after discovery indicates whether the dominant blocker is investigation integrity, a missing analysis capability, or temporary-session persistence

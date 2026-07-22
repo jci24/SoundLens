@@ -20,8 +20,8 @@ The detailed milestones below describe shipped foundations and possible expansio
 ### Now — parallel commitments
 
 Product discovery:
-- validate the current reference-versus-candidate workflow with at least three relevant automotive NVH or adjacent engineering users
-- observe at least one recent real comparison and reporting workflow, including typical and worst-case recording, channel, operating-condition, and result volumes
+- run the next three-interview checkpoint while building toward 12-16 recent-work interviews across automotive NVH and adjacent acoustic product-development segments
+- observe 3-5 real or anonymized investigation workflows, including trigger, decision, context, tools, evidence chain, material consequence, and typical and worst-case scale
 - test whether the current Evidence workflow, reports, and approval-gated Sona navigation reduce effort or improve decision confidence
 
 Product and engineering:
@@ -292,10 +292,12 @@ Program intent:
 
 Current discovery status:
 - the first desk-research synthesis identifies automotive NVH as the leading segment hypothesis, with industrial machinery and rotating equipment as the strongest adjacent segment
+- the cross-domain synthesis reframes the candidate problem as fragmented investigation context and evidence; comparison, setup, tool fragmentation, and reporting remain possible friction rather than validated root causes
 - the narrowest proposed workflow is repeatable reference-versus-candidate investigation and traceable reporting, not a broad AI acoustics assistant
 - reducing active engineering time for a defined A/B workflow by 40–50% is a validation target, not a current product claim
 - evidence is currently dominated by incumbent-vendor sources; direct customer interviews and workflow observation remain required before changing public positioning or implementing specialized NVH analyses
 - the synthesis is recorded in [docs/product/research/2026-07-16-nvh-opportunity-synthesis.md](docs/product/research/2026-07-16-nvh-opportunity-synthesis.md)
+- the revised problem hypothesis and validation thresholds are recorded in [docs/product/research/2026-07-22-problem-hypothesis-synthesis.md](docs/product/research/2026-07-22-problem-hypothesis-synthesis.md)
 
 Capability architecture direction:
 - build validated analysis primitives with typed, versioned inputs, outputs, units, calibration state, limitations, and provenance
@@ -319,7 +321,7 @@ Required discovery output:
 - a separate approved implementation prompt before any capability branch is created
 
 Validation gate:
-- at least three relevant customer or domain-expert conversations produce enough convergent evidence to choose, reject, or revise an analysis wedge without relying on founder intuition alone
+- use every three meaningful interviews or four weeks as a steering checkpoint; do not declare the problem validated until one coherent segment meets the stronger recent-example, observation, prototype, pilot, and commercial-commitment threshold in `docs/product/validation.md`
 
 Explicitly deferred work:
 - committing to particular advanced metrics, standards, domain packs, or customer segments before discovery

@@ -1,24 +1,24 @@
 # SoundLens Project Context
 
-Last updated: 2026-07-20
+Last updated: 2026-07-22
 
 ## Product Problem
 
-Engineers comparing repeated acoustic recordings across product variants, settings, or conditions often spend too much time manually inspecting plots, tracking which signals are comparable, and turning low-level evidence into a defensible summary.
+Engineers investigating acoustic products repeatedly need to establish whether measurements are comparable, determine what changed and whether it matters, and communicate a defensible conclusion across product variants, configurations, and operating conditions.
 
-SoundLens is intended to reduce that effort by combining deterministic acoustic analysis with evidence-grounded AI explanation.
+The required investigation state - source data, test context, processing settings, observations, limitations, and conclusions - may be fragmented across files, specialist tools, scripts, and reports. The working hypothesis is that this fragmentation creates material time, rework, decision delay, and conclusions that are difficult to reproduce, review, or reuse. Its frequency, severity, dominant workflow step, segment consistency, and commercial importance remain unvalidated.
 
 ## Leading Segment Hypothesis
 
-The first desk-research synthesis identifies this leading discovery hypothesis:
+The first desk-research synthesis identifies automotive NVH as the leading discovery hypothesis:
 
 - automotive NVH teams performing repeated test, variant, and operating-condition comparisons
 - NVH, acoustic, product-sound, test, validation, and sound-quality engineers
 - technical leads and test-lab teams responsible for repeatable analysis and traceable reporting
 
-Industrial machinery and rotating equipment are the strongest adjacent hypothesis. Consumer-product sound, acoustic consultancies, and hearing-device engineering remain discovery segments rather than current positioning commitments.
+Industrial machinery and rotating equipment are the strongest adjacent hypothesis. Appliances and broader product sound, headphones and loudspeakers, acoustic consultancies, and hearing-device engineering remain active discovery segments rather than positioning commitments.
 
-This hypothesis comes primarily from public incumbent-vendor material, not direct customer validation. It is strong evidence that the workflow problem exists, moderate evidence that organizations spend money addressing it, and weak evidence that SoundLens is the right solution. Direct interviews, workflow observation, and prototype tests are the next gate. See [the first NVH opportunity synthesis](docs/product/research/2026-07-16-nvh-opportunity-synthesis.md).
+This hypothesis comes primarily from public incumbent-vendor material, not direct customer validation. It supports the existence of engineering-test investigation work but does not prove that comparison, manual setup, tool fragmentation, or reporting is the dominant problem. Direct interviews, workflow observation, prototype tests, and commercial commitments are the next gates. See [the cross-domain problem-hypothesis synthesis](docs/product/research/2026-07-22-problem-hypothesis-synthesis.md) and [the first NVH opportunity synthesis](docs/product/research/2026-07-16-nvh-opportunity-synthesis.md).
 
 ## Initial Comparison Workflow
 
@@ -36,7 +36,7 @@ The A/B workflow is the smallest trustworthy comparison primitive, not the inten
 
 ## North Star
 
-SoundLens helps engineers understand, compare, and improve product sound faster by combining deterministic acoustic evidence, comparison-first workflows, and an agentic Copilot that can build reviewable investigations.
+SoundLens helps engineers investigate and explain product-sound differences through deterministic acoustic evidence, connected investigation context, and an agentic Copilot that can build reviewable workflows.
 
 ## Product Positioning
 
@@ -50,7 +50,8 @@ SoundLens may expand to additional analysis workflows only through customer-driv
 
 ## Core Product Principles
 
-- Comparison-first: prioritize repeated-recording comparison over generic audio browsing.
+- Investigation first: start from the engineering decision and preserve the evidence chain required to review it.
+- A/B as a primitive: use focused comparison as the smallest inspectable workflow, not the assumed limit of the product.
 - Evidence first: deterministic DSP evidence is the source of truth.
 - Traceability: conclusions should stay connected to recordings, signals, regions, parameters, and limitations.
 - Narrow validation wedge: prove one painful workflow before broadening the product.
@@ -75,7 +76,7 @@ Implications:
 
 ## Current Validation Goal
 
-Build a credible, reviewable demo that can be shown to automotive NVH and adjacent product-sound teams and used to test whether repeatable comparison and reporting are painful enough to justify adoption and payment.
+Use a credible, reviewable demo to test whether fragmented investigation context and evidence create a frequent, severe, unresolved, and commercially important problem in one coherent acoustic product-development segment.
 
 ## Immediate Product Milestone
 
@@ -117,6 +118,8 @@ The immediate roadmap should not expand into:
 - Report export may add limited value until it is grounded in selected comparison evidence rather than raw workspace state.
 - Cloud/privacy concerns may block adoption unless the deployment model remains explicit and credible.
 - The leading automotive NVH hypothesis is based on desk research dominated by incumbent-vendor evidence and may not survive direct interviews.
+- The dominant pain may be data context and comparison integrity, analysis depth, review and reuse, or another workflow stage rather than setup or reporting.
+- Shared mathematics do not prove that automotive, appliances, electroacoustics, hearing devices, and consultancies share one purchasable workflow.
 - NVH workflow breadth could pull the product into specialized analyses before the core comparison, traceability, and reporting value is validated.
 
 ## Key Repository Documents
@@ -129,6 +132,7 @@ The immediate roadmap should not expand into:
 - [docs/product/validation.md](docs/product/validation.md)
 - [docs/product/analysis-capability-discovery.md](docs/product/analysis-capability-discovery.md)
 - [docs/product/research/2026-07-16-nvh-opportunity-synthesis.md](docs/product/research/2026-07-16-nvh-opportunity-synthesis.md)
+- [docs/product/research/2026-07-22-problem-hypothesis-synthesis.md](docs/product/research/2026-07-22-problem-hypothesis-synthesis.md)
 - [docs/backend/README.md](docs/backend/README.md)
 - [docs/frontend/README.md](docs/frontend/README.md)
 - [docs/adr/](docs/adr/)

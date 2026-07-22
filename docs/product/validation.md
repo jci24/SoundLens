@@ -1,12 +1,25 @@
 # Product Validation
 
-Last updated: 2026-07-16
+Last updated: 2026-07-22
 
 ## Current Validation Hypothesis
 
-The current product hypothesis is that automotive NVH teams spend enough time contextualizing recordings, establishing comparability, repeating analysis, inspecting many results, and producing traceable reports that they will value a repeatable reference-versus-candidate investigation workflow.
+The current cross-domain hypothesis is that acoustic product-development engineers repeatedly need to establish whether measurements are comparable, determine what changed and whether it matters, and preserve a reviewable chain from test context and processing decisions to observations and conclusions.
 
-Automotive NVH is the leading desk-research hypothesis, not a validated market decision. The existing A/B workspace is the prototype used to test the underlying workflow. Industrial machinery and rotating equipment remain the strongest adjacent hypothesis.
+That investigation state may be fragmented across files, specialist tools, scripts, and reports. We do not yet know whether this creates a severe and commercially important problem, which workflow step dominates, or whether one shared product can serve automotive NVH, appliances, electroacoustics, hearing devices, and consultancies.
+
+Automotive NVH is the leading desk-research segment hypothesis, not a validated market decision. The existing A/B workspace is the smallest inspectable prototype used to test comparison integrity, connected evidence, reviewability, and reuse. See the [cross-domain problem-hypothesis synthesis](research/2026-07-22-problem-hypothesis-synthesis.md).
+
+## Problem Structure
+
+Code every recent-work example against four layers:
+
+1. **Trigger:** the difference, change, anomaly, comparison, or decision that starts the investigation.
+2. **Functional job:** establish comparability, determine what changed and whether it matters, investigate plausible explanations, and decide what follows.
+3. **Friction:** locate context, match data, recreate processing, review results, coordinate tools, record decisions, or prepare review artifacts.
+4. **Consequence:** engineering time, delayed decisions, repeated tests, missed differences, specialist bottlenecks, inconsistent conclusions, or evidence that cannot be audited or reused.
+
+A reported inconvenience is not sufficient validation unless it produces a material consequence.
 
 ## Initial Comparison Workflow
 
@@ -22,24 +35,22 @@ The initial workflow to validate is:
 
 ## Target Interview Profile
 
-Priority interview targets:
+Cross-segment discovery targets:
 
 - automotive NVH engineers
 - automotive test and validation engineers
 - sound-quality and product-sound engineers
 - senior methods or tools specialists and test-lab leads
 - NVH team managers and engineering-tools decision makers
-
-Adjacent interview targets:
-
 - industrial machinery and rotating-equipment engineers
-- consumer-product sound teams
-- acoustic consultancies
-- hearing-device engineers where the workflow is not dominated by specialized regulated tooling
+- appliance and broader consumer-product sound teams
+- headphone, loudspeaker, and electroacoustic engineers
+- hearing-device engineers
+- acoustic consultancies and independent test laboratories
 
 ## Workflow Interview Questions
 
-- Walk me through how you currently compare repeated recordings from two product conditions.
+- What triggered the last acoustic investigation you completed, and what decision did it need to support?
 - Show me the most recent comparison and report you completed. What triggered it and what decision followed?
 - How do you locate recordings and verify product variant, operating condition, sensor identity, units, calibration, and test notes?
 - Where do you lose the most time or confidence in that workflow?
@@ -52,6 +63,8 @@ Adjacent interview targets:
 - Who would champion, approve, buy, deploy, or block a tool for this workflow?
 - Would a bounded paid pilot be credible, and what outcome would it need to prove?
 - What privacy or deployment constraints would block adoption?
+- Which parts of the current workflow already work well and should not be replaced?
+- What evidence, implementation effort, internal sponsorship, or budget would you commit to a bounded pilot?
 
 ## Validation Signals
 
@@ -65,6 +78,8 @@ Positive signals:
 - automotive NVH users confirm that context, comparability, repeated processing, result triage, and reporting form one costly workflow
 - observed or timed prototype use indicates that a 40–50% reduction in active engineering time is plausible
 - a technical champion and economic buyer agree on a bounded pilot outcome
+- users expose the same investigation structure across several recent examples even when their analysis methods differ
+- observed workflows reveal fragmented context or evidence that creates measurable rework, delay, or review difficulty
 
 ## Disconfirming Evidence
 
@@ -78,6 +93,8 @@ Negative signals:
 - automotive participants describe materially different problems that the current A/B workflow cannot represent
 - incumbent tools already solve the end-to-end workflow well enough that switching cost exceeds the expected benefit
 - participants value specialized analysis depth but not integrated comparison, traceability, or reporting
+- the apparent problem is an enterprise automotive data-management issue that does not recur in accessible adjacent segments
+- participants describe inconvenience without material consequences or commercial commitment
 
 ## Desk-Research Baseline
 
@@ -89,9 +106,13 @@ Treat the current evidence as:
 - moderate evidence that organizations allocate budget to the problem
 - weak evidence that SoundLens's proposed workflow is the correct solution
 
-## Interview Cadence
+## Research Program And Cadence
 
-- After every two meaningful product slices, run at least one external workflow review or customer conversation.
+- Conduct 12-16 recent-work interviews across the active discovery segments before declaring one cross-domain problem validated.
+- Observe 3-5 real or anonymized workflows rather than relying only on recalled interview descriptions.
+- Run representative prototype tasks after the workflow is understood; measure time, manual steps, comparison errors, reviewability, and willingness to reuse the workflow.
+- Use an interim checkpoint after every three meaningful interviews or four weeks, whichever comes first, to revise recruiting, hypotheses, and prototype priorities.
+- Continue segment-neutral reliability, evidence-integrity, architecture, accessibility, and usability work between checkpoints.
 - Log outcomes in a lightweight evidence trail rather than relying on memory.
 - Revisit roadmap priority if multiple sessions disconfirm the current wedge.
 - Use the [analysis-capability discovery guide](analysis-capability-discovery.md) when the conversation concerns new analyses, customer segmentation, batch scale, or commercial priority.
@@ -109,6 +130,19 @@ Treat the current evidence as:
 | Automotive NVH is the strongest initial segment | Direct participants describe repeated, costly comparison and reporting work that matches the prototype | Interviews reveal stronger pain elsewhere or a poor fit with the current workflow |
 | A repeatable workflow can materially reduce active engineering time | Timed workflow tests indicate a plausible 40–50% reduction without loss of trust | Review overhead or missing capabilities erase the expected saving |
 | A paid pilot is a credible first buying motion | A technical champion and buyer define a bounded pilot and success criteria | Interest remains exploratory with no owner, budget path, or pilot commitment |
+
+## Problem-Validation Threshold
+
+Do not describe the problem as validated until one coherent segment provides approximately:
+
+- 6-8 recent examples of the same core investigation workflow;
+- at least four participants describing material time, delay, risk, or rework;
+- at least three observed workflows showing the friction directly;
+- at least three prototype tests using representative data;
+- at least two organizations discussing a serious pilot;
+- at least one concrete commercial commitment such as payment, data access, implementation effort, or an internal sponsor.
+
+These are SoundLens decision rules, not universal research thresholds. A smaller checkpoint may justify another interview, prototype, or bounded technical slice, but it must not be reported as market validation.
 
 ## Future Agentic Copilot Hypothesis
 
