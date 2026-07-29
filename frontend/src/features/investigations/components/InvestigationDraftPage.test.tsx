@@ -53,12 +53,12 @@ const draft: IInvestigationSession = {
   compatibilityEvidence: null,
 }
 
-const renderPage = (mode: 'edit' | 'summary' = 'edit') => render(
+const renderPage = () => render(
   <MemoryRouter initialEntries={['/investigations/new']}>
     <Routes>
       <Route
         path="/investigations/new"
-        element={<InvestigationDraftPage mode={mode} onImportedFiles={vi.fn()} />}
+        element={<InvestigationDraftPage onImportedFiles={vi.fn()} />}
       />
       <Route path="/investigations/current/plan" element={<div>Draft summary route</div>} />
     </Routes>

@@ -23,6 +23,8 @@ const routeNames: Record<string, TCopilotRouteName> = {
   '/evidence': 'evidence',
   '/investigations/new': 'home',
   '/investigations/current/plan': 'home',
+  '/investigations/current/run': 'home',
+  '/investigations/current/review': 'home',
 }
 
 const AppShell = ({ hasRecordings, isSidebarCollapsed, onToggleSidebar, isCopilotOpen, onCopilotToggle }: IAppShellProps) => {

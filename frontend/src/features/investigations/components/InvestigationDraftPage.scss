@@ -6,14 +6,12 @@
   overflow-y: auto;
   background: var(--sl-canvas);
 
-  > form,
-  &--summary {
+  > form {
     max-width: 860px;
     margin: 0 auto;
   }
 
-  &__header,
-  &--summary > header {
+  &__header {
     margin-bottom: 1.75rem;
 
     h2 {
@@ -41,8 +39,7 @@
     text-transform: uppercase;
   }
 
-  &__section,
-  &__summary-card {
+  &__section {
     margin-bottom: 1rem;
     padding: 1.25rem;
     border: 1px solid var(--sl-hairline);
@@ -194,8 +191,7 @@
     }
   }
 
-  &__error,
-  &__notice {
+  &__error {
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
@@ -239,39 +235,6 @@
     }
   }
 
-  &__summary-card {
-    h3 {
-      color: var(--sl-text-muted);
-      font-size: var(--font-xs);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    > p {
-      font-size: var(--font-lg);
-      line-height: 1.55;
-    }
-
-    dl {
-      margin: 1rem 0 0;
-    }
-
-    dl div {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.55rem 0;
-      border-top: 1px solid var(--sl-hairline);
-    }
-
-    dt {
-      color: var(--sl-text-muted);
-    }
-
-    dd {
-      margin: 0;
-    }
-  }
 }
 
 @media (max-width: 700px) {
