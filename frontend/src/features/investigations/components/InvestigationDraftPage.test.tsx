@@ -45,6 +45,12 @@ const draft: IInvestigationSession = {
     testCondition: null,
     acceptanceCriterion: null,
   },
+  plan: null,
+  steps: [],
+  activity: [],
+  evidenceReferences: [],
+  limitations: [],
+  compatibilityEvidence: null,
 }
 
 const renderPage = (mode: 'edit' | 'summary' = 'edit') => render(

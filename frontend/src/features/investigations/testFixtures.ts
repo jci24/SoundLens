@@ -1,0 +1,66 @@
+import type { IInvestigationSession } from './types'
+
+export const createInvestigationFixture = (
+  overrides: Partial<IInvestigationSession> = {}
+): IInvestigationSession => ({
+  investigationId: 'inv_v1_1234567890abcdef12345678',
+  revision: 2,
+  status: 'plan_ready',
+  question: 'Can the target be compared safely with the reference?',
+  reference: {
+    recordingId: 'reference-id',
+    fileName: 'reference.wav',
+    sizeBytes: 128,
+    durationSeconds: 1,
+    sampleRate: 48000,
+    channels: 1,
+    channelMode: 'mono',
+  },
+  target: {
+    recordingId: 'target-id',
+    fileName: 'target.wav',
+    sizeBytes: 128,
+    durationSeconds: 1,
+    sampleRate: 48000,
+    channels: 1,
+    channelMode: 'mono',
+  },
+  context: {
+    product: 'Voice Processor',
+    build: '417',
+    firmware: null,
+    testCondition: null,
+    acceptanceCriterion: null,
+  },
+  plan: {
+    planId: 'plan_v1_1234567890abcdef12345678',
+    version: 'investigation-plan-v1',
+    fingerprint: 'sha256:plan',
+    objective: 'Establish whether the recordings are structurally comparable.',
+    steps: [{
+      stepId: 'step-1',
+      order: 1,
+      title: 'Check comparison integrity',
+      purpose: 'Review sample rate, time scope, channel alignment, calibration, and provenance.',
+      capabilityId: 'comparison_integrity',
+      capabilityLabel: 'Comparison integrity',
+      requiredEvidence: ['sample_rate', 'time_scope', 'signal_alignment', 'calibration_state', 'provenance'],
+      completionCriteria: ['Compatibility checks and limitations are available for engineer review.'],
+      costClass: 'bounded',
+      requiresApproval: true,
+    }],
+  },
+  steps: [{ stepId: 'step-1', status: 'pending', evidenceIds: [] }],
+  activity: [{
+    sequence: 1,
+    intent: 'Prepare a bounded compatibility investigation.',
+    action: 'AI proposed one backend-validated comparison integrity step.',
+    status: 'completed',
+    evidenceIds: [],
+    limitations: [],
+  }],
+  evidenceReferences: [],
+  limitations: ['No acceptance threshold was supplied.'],
+  compatibilityEvidence: null,
+  ...overrides,
+})
