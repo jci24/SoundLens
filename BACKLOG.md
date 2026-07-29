@@ -1,8 +1,8 @@
 # SoundLens Backlog
 
-Last updated: 2026-07-22
+Last updated: 2026-07-29
 
-This backlog reflects the immediate product direction: focused A/B comparison of repeated recordings with deterministic evidence, drill-down, grounded explanation, and report export. The later agentic Copilot initiative is sequenced in `ROADMAP.md` and is not yet part of the ordered implementation queue.
+This backlog reflects the active AI audio-verification MVP: a question-led, approval-gated investigation over one reference and one target recording. Existing comparison, deterministic evidence, grounded explanation, and report foundations remain reusable expert capabilities rather than a competing primary workflow.
 
 Product discovery and business-case validation run continuously in parallel with the ordered engineering queue. Synthesize findings after every three meaningful interviews or every four weeks, whichever comes first. Engineering may continue improving the shipped workflow, evidence integrity, reliability, tests, architecture, accessibility, and reusable segment-neutral foundations; discovery gates specialized analyses, segment positioning, persistence scope, campaign-scale investment, hosted deployment, and additional Sona autonomy.
 
@@ -15,6 +15,29 @@ Product discovery and business-case validation run continuously in parallel with
 - New GitHub issues should use: `As a user, I would like to ...`
 
 ## Current Epic
+
+### Epic B: AI Audio-Verification Investigation
+
+Goal:
+Turn the current SoundLens foundations into a reviewable workflow where AI proposes a bounded plan, deterministic tools compute evidence, and the engineer owns the verdict.
+
+Ordered slices:
+
+1. **Completed — `codex/investigation-draft`:** question, exactly one reference/target WAV pair, optional context, backend-owned session draft, restoration, and invalidation.
+2. **Next — `codex/investigation-compatibility-loop`:** one validated `comparison_integrity` plan, revision/fingerprint approval, SSE execution, cancellation, and `E-01`.
+3. **`codex/investigation-level-dynamics`:** optional backend-defined level/dynamics step and `E-02`.
+4. **`codex/investigation-waveform-evidence`:** executable waveform evidence and `E-03`.
+5. **`codex/investigation-spectrum-evidence`:** executable spectrum evidence and `E-04`.
+6. **`codex/investigation-grounded-findings`:** structured grounded synthesis with evidence navigation and deterministic fallback.
+7. **`codex/investigation-roi-follow-up`:** one user-selected, explicitly approved ROI follow-up.
+8. **`codex/investigation-review-report`:** engineer verdict plus backend-reconstructed report and trace export.
+9. **`codex/investigation-mvp-cutover`:** make the investigation flow the default while preserving `/evidence` as expert drill-down.
+
+Validation gate:
+
+- Before Slice 2 expands beyond compatibility, test the supplied workflow with 3–5 embedded-DSP or audio-ML verification engineers.
+- Every slice includes relevant backend and frontend coverage and is merged before the next begins.
+- New DSP methods, runtime parsing, automatic deviation detection, automatic acceptance, and durable persistence remain deferred until separately validated.
 
 ### Epic A: A/B Product Or Condition Comparison
 

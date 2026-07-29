@@ -17,6 +17,12 @@ vi.mock('./features/workflow/components/AnalysisReviewPage', () => ({
   AnalysisReviewPage: () => <div>Analysis review workspace</div>,
 }))
 
+vi.mock('./features/investigations/components/InvestigationDraftPage', () => ({
+  InvestigationDraftPage: ({ mode }: { mode: 'edit' | 'summary' }) => (
+    <div>{mode === 'edit' ? 'New verification investigation' : 'Current verification investigation'}</div>
+  ),
+}))
+
 vi.mock('./features/analysis/copilot/components/CopilotSidebar', () => ({
   CopilotSidebar: ({ isOpen, routeName }: { isOpen: boolean; routeName: string }) => (
     <div>{`Shell Copilot ${isOpen ? 'open' : 'closed'} on ${routeName}`}</div>
@@ -83,6 +89,18 @@ describe('App workflow routes', () => {
       expect.arrayContaining([expect.objectContaining({ pathname: '/setup' })])
     )
     expect(screen.getByText(/not yet a saved project/i)).toBeInTheDocument()
+  })
+
+  it('starts the verification-first workflow from Home', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => populatedSession }))
+
+    renderApp()
+
+    await screen.findByRole('heading', { name: 'Current investigation' })
+    fireEvent.click(screen.getByRole('link', { name: 'Start audio verification' }))
+
+    expect(await screen.findByText('New verification investigation')).toBeInTheDocument()
+    expect(screen.getByText('New investigation', { selector: '[aria-current="page"]' })).toBeInTheDocument()
   })
 
   it('keeps Copilot open across routes and closes it when recordings are replaced', async () => {

@@ -8,6 +8,7 @@ import { AnalysisReviewPage } from './features/workflow/components/AnalysisRevie
 import { HomePage } from './features/workflow/components/HomePage'
 import { ImportPage } from './features/workflow/components/ImportPage'
 import { InvestigationSetupPage } from './features/workflow/components/InvestigationSetupPage'
+import { InvestigationDraftPage } from './features/investigations/components/InvestigationDraftPage'
 import { RouteState } from './features/workflow/components/RouteState'
 import { CopilotConversationProvider } from './features/analysis/copilot/context/CopilotConversationContext'
 import { useAnalysisWorkspaceStore } from './features/analysis/stores/useAnalysisWorkspaceStore'
@@ -90,6 +91,29 @@ const App = () => {
               }
             />
             <Route path="import" element={importRoute} />
+            <Route
+              path="investigations/new"
+              element={
+                <InvestigationDraftPage
+                  mode="edit"
+                  onImportedFiles={(files) => {
+                    resetImportedSessionState()
+                    session.acceptImportedFiles(files)
+                    setConversationRevision((current) => current + 1)
+                    setIsCopilotOpen(false)
+                  }}
+                />
+              }
+            />
+            <Route
+              path="investigations/current/plan"
+              element={
+                <InvestigationDraftPage
+                  mode="summary"
+                  onImportedFiles={session.acceptImportedFiles}
+                />
+              }
+            />
             <Route path="setup" element={setupRoute} />
             <Route path="analysis" element={analysisRoute} />
             <Route path="evidence" element={evidenceRoute} />
