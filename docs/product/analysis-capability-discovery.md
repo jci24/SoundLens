@@ -1,6 +1,6 @@
 # Analysis Capability Discovery
 
-Last updated: 2026-07-16
+Last updated: 2026-07-22
 
 ## Purpose
 
@@ -31,6 +31,8 @@ The study should establish:
 - Which steps could be composed from reusable primitives and which genuinely require a domain-specific method?
 - What outcome is valuable enough to drive adoption or payment?
 
+For each example, distinguish the trigger, functional job, friction, and consequence. Do not assume that a visible tool change or manual step is the root problem; determine whether it creates material time, delay, rework, decision risk, or loss of reusable evidence.
+
 ## Interview Record
 
 Use one record per conversation. Prefer concrete examples from a recent real workflow.
@@ -49,6 +51,7 @@ Use one record per conversation. Prefer concrete examples from a recent real wor
 ### Workflow
 
 - What event starts the workflow?
+- What decision must follow, and who depends on it?
 - Walk through the last real example from recordings to decision.
 - Which recordings, channels, metadata, references, and calibration inputs are available?
 - Which analyses are run, in what order, and with which parameters?
@@ -57,6 +60,15 @@ Use one record per conversation. Prefer concrete examples from a recent real wor
 - Where are results reviewed, approved, or handed off?
 - How often does this happen and how long does it take?
 - What are the normal and worst-case recording and signal counts?
+
+### Investigation Structure
+
+- Trigger: what difference, anomaly, change, or decision initiated the work?
+- Functional job: what had to be established, explained, or decided?
+- Friction: which context, processing, review, coordination, or reporting step broke down?
+- Consequence: what time, delay, rework, quality, review, or commercial impact followed?
+- Evidence chain: where were source data, metadata, settings, observations, limitations, and conclusions stored?
+- Reuse: could another engineer reproduce, review, or continue the investigation later?
 
 ### Pain And Risk
 
@@ -127,6 +139,8 @@ Score each dimension from 0 to 3 and retain the underlying interview evidence. T
 | Technical validity | Unknown method | Significant research needed | Known method with validation work | Validated method and available reference evidence |
 | Reusability | One-off customization | Narrow customer use | Reusable within a segment | Reusable primitive or recipe across segments |
 | Commercial signal | None | General interest | Pilot or budget discussion | Committed design partner, pilot, or purchase path |
+
+Before selecting a segment, also compare accessibility, current-product fit, incumbent gap, pilot readiness, and buying clarity. These are portfolio decisions and should remain separate from whether a requested analysis is technically valid.
 
 Record dependencies and penalties separately rather than hiding them in the score:
 
