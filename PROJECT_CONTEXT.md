@@ -88,7 +88,8 @@ The current milestone is the first session-scoped investigation journey:
 - preserve backend-owned recording identities and validated metadata
 - restore the draft during the current backend session
 - invalidate the draft when its imported recordings are replaced
-- next, add one approval-gated compatibility plan and deterministic execution step
+- generate one approval-gated compatibility plan and deterministic `E-01` evidence step
+- validate that loop with 3–5 embedded-DSP or audio-ML verification engineers before adding level/dynamics execution
 
 ## In-Scope Boundaries
 

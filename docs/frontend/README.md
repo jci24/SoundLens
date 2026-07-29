@@ -260,7 +260,9 @@ Current investigation-draft guidance:
 
 - `/investigations/new` collects one required question, exactly one reference WAV, exactly one target WAV, and optional bounded product/build/firmware/test-condition/acceptance context.
 - The two files are uploaded together in explicit reference-then-target order. The frontend passes only the returned recording IDs into `PUT /api/investigations/current`; it does not author WAV metadata or revision state.
-- `/investigations/current/plan` currently restores an honest draft summary. AI planning and execution controls remain absent until the compatibility-loop slice ships.
+- `/investigations/current/plan` generates or restores one bounded plan, discloses its fixed evidence and completion contract, and requires explicit approval.
+- `/investigations/current/run` begins only from an approved revision/fingerprint pair, streams public activity, and exposes a request-cancellation control.
+- `/investigations/current/review` renders backend-owned `E-01` checks, limitations, and provenance. It does not recompute compatibility or display a verdict.
 - Validation, upload, replacement, and restoration failures remain visible and accessible. Privacy copy states that audio stays in the temporary SoundLens workspace and that later AI services receive structured context rather than raw audio.
 
 Current time visualization guidance:
