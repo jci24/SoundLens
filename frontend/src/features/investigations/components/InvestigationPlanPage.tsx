@@ -133,14 +133,6 @@ const InvestigationPlanPage = () => {
           </div>
           <p><FileCheck2 aria-hidden="true" size={14} />Deterministic evidence only</p>
         </div>
-        <details className="investigation-workflow__scope-disclosure">
-          <summary>Why is only one step proposed?</summary>
-          <p>
-            Comparison integrity is the only method currently validated for this investigation workflow.
-            AI can shape the objective and explanation, but it cannot add analyses the deterministic backend
-            is not yet approved to execute.
-          </p>
-        </details>
         <ol>
           {investigation.plan.steps.map((step, index) => (
             <li className="investigation-workflow__plan-card" key={step.stepId}>
