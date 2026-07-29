@@ -42,7 +42,7 @@ describe('InvestigationPlanPage', () => {
     expect(generateInvestigationPlan).toHaveBeenCalledWith(1)
     expect(screen.getByText('Comparison integrity')).toBeInTheDocument()
     expect(screen.getByText(/approval is bound to revision 2/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Evidence and completion contract'))
+    fireEvent.click(screen.getByText('Method, evidence, and completion details'))
     expect(screen.getByText(/sample_rate/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Approve and run' }))
 
@@ -59,5 +59,19 @@ describe('InvestigationPlanPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('OpenAI API key is not configured.')
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+
+  it('keeps a stale approval failure visible without navigating', async () => {
+    const planned = createInvestigationFixture()
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(planned)
+    vi.mocked(approveInvestigationPlan).mockRejectedValue(
+      new Error('The investigation revision or plan fingerprint is stale.')
+    )
+
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve and run' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/fingerprint is stale/i)
+    expect(screen.queryByText('Run route')).not.toBeInTheDocument()
   })
 })

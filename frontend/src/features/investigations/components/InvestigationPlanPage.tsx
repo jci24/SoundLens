@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronDown, FileCheck2, ShieldCheck, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
@@ -92,45 +92,70 @@ const InvestigationPlanPage = () => {
     )
   }
 
-  const step = investigation.plan.steps[0]
   return (
     <main className="investigation-workflow">
       <header className="investigation-workflow__header">
-        <p className="investigation-workflow__eyebrow">Step 2 of 4 · Engineer approval required</p>
-        <h2>Review the proposed investigation plan</h2>
-        <p>AI shaped the planning language. SoundLens constrained it to one backend-defined capability.</p>
+        <p className="investigation-workflow__eyebrow">Plan review · Engineer approval required</p>
+        <h1>Review the proposed investigation plan</h1>
+        <p>AI proposed the plan. SoundLens validated every step against backend-defined capabilities before showing it here.</p>
       </header>
 
-      <section className="investigation-workflow__scope">
-        <div><span>Question</span><strong>{investigation.question}</strong></div>
-        <div><span>Reference</span><strong className="sl-data">{investigation.reference.fileName}</strong></div>
-        <div><span>Target</span><strong className="sl-data">{investigation.target.fileName}</strong></div>
+      <section aria-labelledby="plan-objective" className="investigation-workflow__objective">
+        <div>
+          <p className="investigation-workflow__eyebrow">Investigation objective</p>
+          <h2 id="plan-objective">{investigation.plan.objective}</h2>
+          <p>{investigation.question}</p>
+        </div>
+        <dl>
+          <div><dt>Reference</dt><dd className="sl-data">{investigation.reference.fileName}</dd></div>
+          <div><dt>Target</dt><dd className="sl-data">{investigation.target.fileName}</dd></div>
+          <div><dt>Plan</dt><dd className="sl-data">{investigation.plan.version}</dd></div>
+        </dl>
       </section>
 
-      <section className="investigation-workflow__plan-card">
-        <div className="investigation-workflow__step-index">01</div>
-        <div>
-          <p className="investigation-workflow__eyebrow">{step.capabilityLabel}</p>
-          <h3>{step.title}</h3>
-          <p>{step.purpose}</p>
-          <details>
-            <summary>
-              Evidence and completion contract
-              <ChevronDown aria-hidden="true" size={15} />
-            </summary>
-            <dl>
-              <div><dt>Required evidence</dt><dd>{step.requiredEvidence.join(', ')}</dd></div>
-              <div><dt>Completion</dt><dd>{step.completionCriteria.join(' ')}</dd></div>
-              <div><dt>Scope</dt><dd>Full duration</dd></div>
-              <div><dt>Cost</dt><dd>{step.costClass}</dd></div>
-            </dl>
-          </details>
+      <section aria-labelledby="plan-steps-heading" className="investigation-workflow__plan">
+        <div className="investigation-workflow__section-heading">
+          <div>
+            <p className="investigation-workflow__eyebrow">Proposed sequence</p>
+            <h2 id="plan-steps-heading">{investigation.plan.steps.length} validated {investigation.plan.steps.length === 1 ? 'step' : 'steps'}</h2>
+          </div>
+          <p><FileCheck2 aria-hidden="true" size={14} />Deterministic evidence only</p>
         </div>
+        <ol>
+          {investigation.plan.steps.map((step, index) => (
+            <li className="investigation-workflow__plan-card" key={step.stepId}>
+              <div className="investigation-workflow__step-index">{String(index + 1).padStart(2, '0')}</div>
+              <div>
+                <div className="investigation-workflow__step-heading">
+                  <div>
+                    <p className="investigation-workflow__eyebrow">{step.capabilityLabel}</p>
+                    <h3>{step.title}</h3>
+                  </div>
+                  <span className="investigation-workflow__tool sl-data">{step.capabilityId}</span>
+                </div>
+                <p>{step.purpose}</p>
+                <details>
+                  <summary>
+                    Method, evidence, and completion details
+                    <ChevronDown aria-hidden="true" size={15} />
+                  </summary>
+                  <dl>
+                    <div><dt>Required evidence</dt><dd>{step.requiredEvidence.join(', ')}</dd></div>
+                    <div><dt>Completion</dt><dd>{step.completionCriteria.join(' ')}</dd></div>
+                    <div><dt>Scope</dt><dd>Full duration of the approved pair</dd></div>
+                    <div><dt>Cost class</dt><dd>{step.costClass}</dd></div>
+                    <div><dt>Approval</dt><dd>{step.requiresApproval ? 'Required before execution' : 'Covered by plan approval'}</dd></div>
+                  </dl>
+                </details>
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {investigation.limitations.length > 0 && (
         <section className="investigation-workflow__limitations">
-          <h3>Planning limitations</h3>
+          <h2>Planning limitations</h2>
           <ul>{investigation.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul>
         </section>
       )}
@@ -141,7 +166,10 @@ const InvestigationPlanPage = () => {
           <Link to="/investigations/new"><ArrowLeft aria-hidden="true" />Edit draft</Link>
         </Button>
         <div>
-          <p><ShieldCheck aria-hidden="true" size={14} />Approval is bound to revision {investigation.revision} and this plan fingerprint.</p>
+          <p>
+            <ShieldCheck aria-hidden="true" size={14} />
+            Approval is bound to revision {investigation.revision} and fingerprint <span className="sl-data">{investigation.plan.fingerprint.slice(0, 18)}…</span>
+          </p>
           {investigation.status === 'plan_ready' ? (
             <Button disabled={status === 'approving'} onClick={approve}>
               {status === 'approving' ? 'Approving…' : 'Approve and run'}

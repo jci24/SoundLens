@@ -1,4 +1,5 @@
 .investigation-workflow {
+  box-sizing: border-box;
   width: min(960px, 100%);
   min-height: 100%;
   margin: 0 auto;
@@ -9,9 +10,11 @@
     max-width: 720px;
     margin-bottom: 1.75rem;
 
+    h1,
     h2 {
       margin: 0.35rem 0 0.65rem;
       font-size: clamp(1.8rem, 3.5vw, 2.75rem);
+      font-weight: 650;
       letter-spacing: -0.04em;
       line-height: 1.05;
     }
@@ -40,35 +43,91 @@
     gap: 0.75rem;
   }
 
-  &__scope {
+  &__objective,
+  &__run-scope {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 0.8fr);
     margin-bottom: 1rem;
     border: 1px solid var(--sl-hairline);
     border-radius: var(--sl-radius-panel);
     background: var(--sl-surface);
 
-    > div {
-      display: grid;
-      gap: 0.25rem;
+    > div:first-child {
       min-width: 0;
-      padding: 0.85rem 1rem;
+      padding: 1rem 1.1rem;
 
-      + div {
-        border-left: 1px solid var(--sl-hairline);
+      h2 {
+        margin: 0.35rem 0 0.45rem;
+        font-size: var(--font-xl);
+        line-height: 1.3;
+      }
+
+      > p:last-child {
+        margin: 0;
+        color: var(--sl-text-muted);
+        line-height: 1.5;
       }
     }
 
-    span {
-      color: var(--sl-text-muted);
+    dl {
+      display: grid;
+      align-content: center;
+      gap: 0.65rem;
+      margin: 0;
+      padding: 1rem;
+      border-left: 1px solid var(--sl-hairline);
+    }
+
+    dl div {
+      display: grid;
+      grid-template-columns: 4.5rem minmax(0, 1fr);
+      gap: 0.65rem;
       font-size: var(--font-xs);
     }
 
-    strong {
+    dt {
+      color: var(--sl-text-muted);
+    }
+
+    dd {
       overflow: hidden;
-      font-size: var(--font-sm);
+      margin: 0;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+  }
+
+  &__plan {
+    margin-top: 1.25rem;
+
+    > ol {
+      display: grid;
+      gap: 0.75rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  &__section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+
+    h2 {
+      margin: 0.25rem 0 0;
+      font-size: var(--font-xl);
+    }
+
+    > p {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin: 0;
+      color: var(--sl-text-muted);
+      font-size: var(--font-xs);
     }
   }
 
@@ -77,9 +136,13 @@
     grid-template-columns: auto 1fr;
     gap: 1rem;
     padding: 1.25rem;
-    border: 1px solid var(--sl-analysis);
+    border: 1px solid var(--sl-hairline);
     border-radius: var(--sl-radius-panel);
     background: var(--sl-surface);
+
+    &:first-child {
+      border-color: color-mix(in srgb, var(--sl-analysis) 55%, var(--sl-hairline));
+    }
 
     h3 {
       margin: 0.3rem 0;
@@ -127,6 +190,23 @@
     }
   }
 
+  &__step-heading {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  &__tool {
+    flex: 0 0 auto;
+    padding: 0.25rem 0.45rem;
+    border: 1px solid var(--sl-hairline);
+    border-radius: var(--sl-radius-sm);
+    background: var(--sl-surface-subtle);
+    color: var(--sl-text-muted);
+    font-size: var(--font-xs);
+  }
+
   &__step-index {
     display: grid;
     width: 2.5rem;
@@ -152,9 +232,10 @@
     font-size: var(--font-sm);
   }
 
-  &__limitations h3,
-  &__activity h3 {
+  &__limitations h2,
+  &__activity h2 {
     margin-top: 0;
+    font-size: var(--font-lg);
   }
 
   &__limitations ul {
@@ -198,15 +279,26 @@
     display: grid;
     gap: 0.65rem;
 
-    > div {
+    &-heading,
+    &-heading > div {
       display: flex;
       align-items: center;
       gap: 0.55rem;
     }
 
+    &-heading {
+      justify-content: space-between;
+    }
+
     progress {
       width: 100%;
       accent-color: var(--sl-analysis);
+    }
+
+    > p {
+      margin: 0;
+      color: var(--sl-text-muted);
+      font-size: var(--font-xs);
     }
   }
 
@@ -215,6 +307,10 @@
   }
 
   &__activity {
+    .investigation-workflow__section-heading {
+      margin-bottom: 0;
+    }
+
     ol {
       display: grid;
       gap: 0.75rem;
@@ -231,6 +327,12 @@
       border-top: 1px solid var(--sl-hairline);
     }
 
+    li.investigation-workflow__activity-empty {
+      display: block;
+      color: var(--sl-text-muted);
+      font-size: var(--font-xs);
+    }
+
     strong,
     p {
       font-size: var(--font-xs);
@@ -243,6 +345,9 @@
   }
 
   &__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
     align-self: start;
     width: fit-content;
     padding: 0.2rem 0.45rem;
@@ -347,14 +452,22 @@
   .investigation-workflow {
     padding: 1.25rem 1rem 2rem;
 
-    &__scope,
+    &__objective,
+    &__run-scope,
     &__checks {
       grid-template-columns: 1fr;
     }
 
-    &__scope > div + div {
+    &__objective dl,
+    &__run-scope dl {
       border-top: 1px solid var(--sl-hairline);
       border-left: 0;
+    }
+
+    &__section-heading,
+    &__step-heading {
+      align-items: flex-start;
+      flex-direction: column;
     }
 
     &__footer,
