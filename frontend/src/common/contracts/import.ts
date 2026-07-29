@@ -1,4 +1,5 @@
 export interface IImportedFileResult {
+  recordingId?: string
   fileName: string
   sizeBytes: number
   contentType: string

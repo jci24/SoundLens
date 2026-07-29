@@ -256,6 +256,13 @@ Current import workflow guidance:
 - Do not add a frontend service or hook for direct local-path ingestion. The backend's path endpoint is a Development-only diagnostic capability.
 - Preserve the same imported-file session behavior after browser upload so route restoration, analysis, playback, comparison, and reporting continue to use stable backend-owned state.
 
+Current investigation-draft guidance:
+
+- `/investigations/new` collects one required question, exactly one reference WAV, exactly one target WAV, and optional bounded product/build/firmware/test-condition/acceptance context.
+- The two files are uploaded together in explicit reference-then-target order. The frontend passes only the returned recording IDs into `PUT /api/investigations/current`; it does not author WAV metadata or revision state.
+- `/investigations/current/plan` currently restores an honest draft summary. AI planning and execution controls remain absent until the compatibility-loop slice ships.
+- Validation, upload, replacement, and restoration failures remain visible and accessible. Privacy copy states that audio stays in the temporary SoundLens workspace and that later AI services receive structured context rather than raw audio.
+
 Current time visualization guidance:
 
 - The frontend requests backend-computed min/max waveform bins based on the measured chart width and device pixel ratio.
