@@ -1,0 +1,272 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SoundLens.Api.Features.Import.Common;
+using SoundLens.Api.Features.Investigations.Commands;
+using SoundLens.Api.Features.Investigations.Common;
+using SoundLens.Api.Features.Investigations.Endpoints;
+
+namespace SoundLens.Tests;
+
+public sealed class InvestigationCompatibilityLoopTests
+{
+    [Fact]
+    public async Task ApprovedPlan_StreamsCompatibilityEvidenceWithoutPassFailVerdict()
+    {
+        await using var factory = CreateFactory(new FixedPlanGenerator());
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(8, 16);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var planResponse = await client.PostAsJsonAsync(
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+            planResponse.EnsureSuccessStatusCode();
+            var planned = (await planResponse.Content.ReadFromJsonAsync<InvestigationSession>())!;
+
+            Assert.Equal(InvestigationStatuses.PlanReady, planned.Status);
+            Assert.Equal(InvestigationPlanFactory.CapabilityId, Assert.Single(planned.Plan!.Steps).CapabilityId);
+            Assert.True(planned.Plan.Steps[0].RequiresApproval);
+
+            var approvalResponse = await client.PostAsJsonAsync(
+                "/api/investigations/current/approve",
+                new
+                {
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan.Fingerprint
+                });
+            approvalResponse.EnsureSuccessStatusCode();
+            var approved = (await approvalResponse.Content.ReadFromJsonAsync<InvestigationSession>())!;
+
+            var runResponse = await client.PostAsJsonAsync(
+                "/api/investigations/current/run",
+                new
+                {
+                    revision = approved.Revision,
+                    planFingerprint = approved.Plan!.Fingerprint
+                });
+            runResponse.EnsureSuccessStatusCode();
+            Assert.Contains("text/event-stream", runResponse.Content.Headers.ContentType?.MediaType);
+            var envelopes = ReadEnvelopes(await runResponse.Content.ReadAsStringAsync());
+            var result = envelopes.Single(envelope => envelope.EventType == "result").Investigation!;
+
+            Assert.Equal(InvestigationStatuses.Completed, result.Status);
+            Assert.Equal("E-01", Assert.Single(result.EvidenceReferences).EvidenceId);
+            Assert.Equal("comparison_integrity", result.CompatibilityEvidence!.EvidenceType);
+            Assert.Equal("limited", result.CompatibilityEvidence.Status);
+            Assert.Equal(
+                "limited",
+                result.CompatibilityEvidence.Checks.Single(check => check.Code == "SampleRate").Status);
+            Assert.Equal(
+                "unknown",
+                result.CompatibilityEvidence.Checks.Single(check => check.Code == "Calibration").Status);
+            Assert.Contains(result.CompatibilityEvidence.Limitations, limitation =>
+                limitation.Contains("SPL", StringComparison.Ordinal));
+            Assert.Contains(envelopes, envelope =>
+                envelope.EventType == "activity" && envelope.Activity?.Status == "running");
+            Assert.Contains(envelopes, envelope =>
+                envelope.EventType == "activity" && envelope.Activity?.EvidenceIds.Contains("E-01") == true);
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
+    [Fact]
+    public async Task Approval_FailsClosedForStaleRevisionOrFingerprint()
+    {
+        await using var factory = CreateFactory(new FixedPlanGenerator());
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(8, 8);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var planned = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+
+            var stale = await client.PostAsJsonAsync(
+                "/api/investigations/current/approve",
+                new
+                {
+                    revision = draft.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint
+                });
+            var wrongFingerprint = await client.PostAsJsonAsync(
+                "/api/investigations/current/approve",
+                new
+                {
+                    revision = planned.Revision,
+                    planFingerprint = "sha256:wrong"
+                });
+
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, wrongFingerprint.StatusCode);
+            var current = await client.GetFromJsonAsync<InvestigationSession>(
+                "/api/investigations/current");
+            Assert.Equal(InvestigationStatuses.PlanReady, current!.Status);
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
+    [Fact]
+    public async Task PlanGeneration_ReportsMissingAiConfiguration()
+    {
+        await using var factory = CreateFactory(new MissingPlanGenerator());
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(8, 8);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var response = await client.PostAsJsonAsync(
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.Contains("API key", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+            var current = await client.GetFromJsonAsync<InvestigationSession>(
+                "/api/investigations/current");
+            Assert.Equal(InvestigationStatuses.Draft, current!.Status);
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
+    private static WebApplicationFactory<Program> CreateFactory(
+        IInvestigationPlanGenerator generator) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IInvestigationPlanGenerator>();
+                services.AddSingleton(generator);
+            });
+        });
+
+    private static async Task<InvestigationSession> CreateDraftAsync(
+        HttpClient client,
+        IReadOnlyList<string> paths)
+    {
+        var import = await PostAndReadAsync<ImportFilesResponse>(
+            client,
+            "/api/import",
+            new { filePaths = paths });
+        return await PostAndReadAsync<InvestigationSession>(
+            client,
+            "/api/investigations/current",
+            new
+            {
+                question = "Can the target be compared safely with the reference?",
+                referenceRecordingId = import.SucceededFiles[0].RecordingId,
+                targetRecordingId = import.SucceededFiles[1].RecordingId
+            },
+            HttpMethod.Put);
+    }
+
+    private static async Task<T> PostAndReadAsync<T>(
+        HttpClient client,
+        string url,
+        object body,
+        HttpMethod? method = null)
+    {
+        using var request = new HttpRequestMessage(method ?? HttpMethod.Post, url)
+        {
+            Content = JsonContent.Create(body)
+        };
+        using var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    private static IReadOnlyList<InvestigationRunEnvelope> ReadEnvelopes(string content) =>
+        content
+            .Split("\n\n", StringSplitOptions.RemoveEmptyEntries)
+            .Select(block => block
+                .Split('\n')
+                .Where(line => line.StartsWith("data:", StringComparison.Ordinal))
+                .Select(line => line[5..].TrimStart())
+                .FirstOrDefault())
+            .Where(json => !string.IsNullOrWhiteSpace(json))
+            .Select(json => JsonSerializer.Deserialize<InvestigationRunEnvelope>(
+                json!,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web))!)
+            .ToArray();
+
+    private static async Task<string[]> WritePairAsync(int sampleRateA, int sampleRateB)
+    {
+        var paths = new[]
+        {
+            Path.Combine(Path.GetTempPath(), $"soundlens-loop-reference-{Guid.NewGuid():N}.wav"),
+            Path.Combine(Path.GetTempPath(), $"soundlens-loop-target-{Guid.NewGuid():N}.wav")
+        };
+        await File.WriteAllBytesAsync(paths[0], CreateMono16BitWav(sampleRateA));
+        await File.WriteAllBytesAsync(paths[1], CreateMono16BitWav(sampleRateB));
+        return paths;
+    }
+
+    private static byte[] CreateMono16BitWav(int sampleRate)
+    {
+        short[] samples = [1000, -1000, 1000, -1000];
+        const short channels = 1;
+        const short bitsPerSample = 16;
+        const short blockAlign = channels * bitsPerSample / 8;
+        var dataSize = samples.Length * blockAlign;
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8.ToArray());
+        writer.Write(36 + dataSize);
+        writer.Write("WAVE"u8.ToArray());
+        writer.Write("fmt "u8.ToArray());
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write(channels);
+        writer.Write(sampleRate);
+        writer.Write(sampleRate * blockAlign);
+        writer.Write(blockAlign);
+        writer.Write(bitsPerSample);
+        writer.Write("data"u8.ToArray());
+        writer.Write(dataSize);
+        foreach (var sample in samples) writer.Write(sample);
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    private static void DeleteFiles(IEnumerable<string> paths)
+    {
+        foreach (var path in paths) File.Delete(path);
+    }
+
+    private sealed class FixedPlanGenerator : IInvestigationPlanGenerator
+    {
+        public Task<GeneratedInvestigationPlan> GenerateAsync(
+            InvestigationSession investigation,
+            CancellationToken ct) =>
+            Task.FromResult(new GeneratedInvestigationPlan(
+                "Establish whether the target and reference are structurally comparable.",
+                "Check comparison integrity",
+                "Review sample rate, time scope, channel alignment, calibration state, and provenance.",
+                ["No acceptance threshold was supplied."]));
+    }
+
+    private sealed class MissingPlanGenerator : IInvestigationPlanGenerator
+    {
+        public Task<GeneratedInvestigationPlan> GenerateAsync(
+            InvestigationSession investigation,
+            CancellationToken ct) =>
+            throw new InvalidOperationException("OpenAI API key is not configured.");
+    }
+}
