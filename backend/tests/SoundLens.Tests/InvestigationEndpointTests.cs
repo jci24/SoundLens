@@ -58,7 +58,15 @@ public sealed class InvestigationEndpointTests
             Assert.Equal(1, created.Reference.Channels);
 
             var restored = await client.GetFromJsonAsync<InvestigationSession>("/api/investigations/current");
-            Assert.Equal(created, restored);
+            Assert.NotNull(restored);
+            Assert.Equal(created.InvestigationId, restored.InvestigationId);
+            Assert.Equal(created.Revision, restored.Revision);
+            Assert.Equal(created.Question, restored.Question);
+            Assert.Equal(created.Reference, restored.Reference);
+            Assert.Equal(created.Target, restored.Target);
+            Assert.Empty(restored.Steps);
+            Assert.Empty(restored.Activity);
+            Assert.Empty(restored.EvidenceReferences);
         }
         finally
         {

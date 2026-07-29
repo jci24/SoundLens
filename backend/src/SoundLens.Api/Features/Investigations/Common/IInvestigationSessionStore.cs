@@ -6,5 +6,9 @@ public interface IInvestigationSessionStore
 
     InvestigationSession Replace(InvestigationSession session);
 
+    InvestigationSession Update(
+        long expectedRevision,
+        Func<InvestigationSession, InvestigationSession> update);
+
     void Clear();
 }
