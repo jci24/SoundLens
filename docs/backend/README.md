@@ -55,7 +55,7 @@ The backend should not rely on the frontend or the LLM for numerical truth.
 
 Current import guidance:
 
-- Treat `ImportedFileSummary` and its filesystem path as backend-internal state used by DSP, playback, and temporary-file management. Public import results expose only filename, byte size, and content type.
+- Treat `ImportedFileSummary` and its filesystem path as backend-internal state used by DSP, playback, and temporary-file management. Successful public import results expose only the backend-derived recording ID, filename, byte size, and content type.
 - Keep the path-based JSON import endpoint available only in Development for controlled local debugging. It returns `404` outside Development so production does not advertise a local-filesystem capability.
 - Use the browser-friendly multipart upload path for demo readiness and self-serve trials in every environment.
 - Sanitize failed import entries to filenames before serialization; submitted paths and generated temporary paths must never cross the browser contract.
@@ -63,6 +63,13 @@ Current import guidance:
 - Set explicit bounded upload limits for Kestrel request bodies and multipart form parsing; do not rely on defaults for audio import flows.
 - `GET /api/import/session` remains the lightweight route-restoration contract. `GET /api/import/session/recordings` is the configuration inventory contract and returns backend-owned stable IDs plus WAV header metadata without waveform bins, measurements, calibration claims, or filesystem paths.
 - Unsupported or malformed files remain explicit in the recording inventory's `failedFiles` list; the backend does not fabricate metadata to keep a setup row visible.
+
+Current investigation-draft guidance:
+
+- `PUT /api/investigations/current` accepts one engineering question, distinct current reference and target recording IDs, and bounded optional context. It resolves and snapshots validated WAV metadata backend-side.
+- `GET /api/investigations/current` returns the current draft or `404`. If either referenced recording has been replaced, the store clears the stale draft and returns `404`.
+- `InvestigationSession` is a singleton in-memory contract for the current process. Its ID and revision are backend-owned; restart clears it.
+- The draft contains no measurements or model output. Raw audio remains in the temporary workspace and must not be sent to an AI provider.
 
 Current waveform guidance:
 

@@ -53,6 +53,7 @@ public sealed class ImportFilesHandlerTests : IClassFixture<WebApplicationFactor
             Assert.Empty(result.FailedFiles);
             Assert.Equal(["left_test.wav", "right_test.wav"],
                 result.SucceededFiles.Select(f => f.FileName));
+            Assert.All(result.SucceededFiles, file => Assert.Matches("^[0-9a-f]{24}$", file.RecordingId));
             Assert.DoesNotContain("filePath", responseText, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(leftPath, responseText, StringComparison.Ordinal);
             Assert.DoesNotContain(rightPath, responseText, StringComparison.Ordinal);
@@ -137,6 +138,7 @@ public sealed class ImportFilesHandlerTests : IClassFixture<WebApplicationFactor
         Assert.Equal(2, result!.SucceededFiles.Count);
         Assert.Empty(result.FailedFiles);
         Assert.Equal(["alpha.wav", "beta.mp3"], result.SucceededFiles.Select(f => f.FileName));
+        Assert.All(result.SucceededFiles, file => Assert.Matches("^[0-9a-f]{24}$", file.RecordingId));
         Assert.DoesNotContain("filePath", responseText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(Path.GetTempPath(), responseText, StringComparison.Ordinal);
         Assert.All(
