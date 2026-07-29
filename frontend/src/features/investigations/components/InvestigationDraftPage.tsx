@@ -2,15 +2,10 @@ import { ArrowRight, CheckCircle2, FileAudio, Info, ShieldCheck, Upload } from '
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
-import type { IImportedFileResult } from '../../../common/contracts/import'
 import { uploadFiles } from '../../import/services/importFiles'
 import { getCurrentInvestigation, putCurrentInvestigation } from '../services/investigationSession'
 import type { IInvestigationRecording, IInvestigationSession } from '../types'
 import './InvestigationDraftPage.scss'
-
-interface IInvestigationDraftPageProps {
-  onImportedFiles: (files: IImportedFileResult[]) => void
-}
 
 interface IFileCardProps {
   file: File | null
@@ -67,7 +62,7 @@ const emptyContext = {
   acceptanceCriterion: '',
 }
 
-const InvestigationDraftPage = ({ onImportedFiles }: IInvestigationDraftPageProps) => {
+const InvestigationDraftPage = () => {
   const navigate = useNavigate()
   const [current, setCurrent] = useState<IInvestigationSession | null>(null)
   const [question, setQuestion] = useState('')
@@ -146,7 +141,6 @@ const InvestigationDraftPage = ({ onImportedFiles }: IInvestigationDraftPageProp
         ) {
           throw new Error('Both WAV files must import successfully before the investigation can be created.')
         }
-        onImportedFiles(importResult.succeededFiles)
         referenceRecordingId = importResult.succeededFiles[0].recordingId
         targetRecordingId = importResult.succeededFiles[1].recordingId
       }
@@ -200,9 +194,9 @@ const InvestigationDraftPage = ({ onImportedFiles }: IInvestigationDraftPageProp
     <main className="investigation-draft">
       <form onSubmit={handleSubmit}>
         <header className="investigation-draft__header">
-          <p className="investigation-draft__eyebrow">Audio verification · Investigation draft</p>
-          <h2>From engineering question to reviewable audio evidence</h2>
-          <p>Define the question and identify the trusted reference and candidate target.</p>
+          <p className="investigation-draft__eyebrow">New investigation</p>
+          <h1>What do you need to verify?</h1>
+          <p>Start with the engineering question, then identify the trusted reference and candidate target.</p>
         </header>
 
         <section className="investigation-draft__section">
@@ -218,12 +212,12 @@ const InvestigationDraftPage = ({ onImportedFiles }: IInvestigationDraftPageProp
           />
           <p className="investigation-draft__help">
             <Info aria-hidden="true" size={13} />
-            A later slice will use this question to propose a bounded investigation plan.
+            AI uses this question and structured context to propose a bounded plan for your approval.
           </p>
         </section>
 
         <section className="investigation-draft__files" aria-labelledby="investigation-files-heading">
-          <h3 id="investigation-files-heading">Signal files</h3>
+          <h2 id="investigation-files-heading">Reference and target</h2>
           <div>
             <FileCard file={referenceFile} label="Reference" onChange={setReferenceFile} restored={current?.reference ?? null} />
             <FileCard file={targetFile} label="Target" onChange={setTargetFile} restored={current?.target ?? null} />
@@ -231,7 +225,7 @@ const InvestigationDraftPage = ({ onImportedFiles }: IInvestigationDraftPageProp
         </section>
 
         <section className="investigation-draft__section">
-          <h3>Build and device context</h3>
+          <h2>Build and test context <span>Optional</span></h2>
           <div className="investigation-draft__metadata">
             {([
               ['product', 'Product', 200],
@@ -261,7 +255,7 @@ const InvestigationDraftPage = ({ onImportedFiles }: IInvestigationDraftPageProp
             Audio remains in the temporary SoundLens workspace. AI receives structured context, not raw audio.
           </p>
           <Button disabled={status === 'saving'} size="lg" type="submit">
-            {status === 'saving' ? 'Saving investigation…' : current ? 'Update investigation' : 'Create investigation'}
+            {status === 'saving' ? 'Preparing investigation…' : current ? 'Update and review plan' : 'Build investigation plan'}
             <ArrowRight aria-hidden="true" />
           </Button>
         </footer>
