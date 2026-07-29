@@ -18,9 +18,19 @@ vi.mock('./features/workflow/components/AnalysisReviewPage', () => ({
 }))
 
 vi.mock('./features/investigations/components/InvestigationDraftPage', () => ({
-  InvestigationDraftPage: ({ mode }: { mode: 'edit' | 'summary' }) => (
-    <div>{mode === 'edit' ? 'New verification investigation' : 'Current verification investigation'}</div>
-  ),
+  InvestigationDraftPage: () => <div>New verification investigation</div>,
+}))
+
+vi.mock('./features/investigations/components/InvestigationPlanPage', () => ({
+  InvestigationPlanPage: () => <div>Investigation plan workspace</div>,
+}))
+
+vi.mock('./features/investigations/components/InvestigationRunPage', () => ({
+  InvestigationRunPage: () => <div>Investigation run workspace</div>,
+}))
+
+vi.mock('./features/investigations/components/InvestigationReviewPage', () => ({
+  InvestigationReviewPage: () => <div>Investigation review workspace</div>,
 }))
 
 vi.mock('./features/analysis/copilot/components/CopilotSidebar', () => ({

@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight, CheckCircle2, FileAudio, Info, ShieldCheck, Upload } from 'lucide-react'
+import { ArrowRight, CheckCircle2, FileAudio, Info, ShieldCheck, Upload } from 'lucide-react'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
 import type { IImportedFileResult } from '../../../common/contracts/import'
 import { uploadFiles } from '../../import/services/importFiles'
@@ -9,7 +9,6 @@ import type { IInvestigationRecording, IInvestigationSession } from '../types'
 import './InvestigationDraftPage.scss'
 
 interface IInvestigationDraftPageProps {
-  mode: 'edit' | 'summary'
   onImportedFiles: (files: IImportedFileResult[]) => void
 }
 
@@ -68,7 +67,7 @@ const emptyContext = {
   acceptanceCriterion: '',
 }
 
-const InvestigationDraftPage = ({ mode, onImportedFiles }: IInvestigationDraftPageProps) => {
+const InvestigationDraftPage = ({ onImportedFiles }: IInvestigationDraftPageProps) => {
   const navigate = useNavigate()
   const [current, setCurrent] = useState<IInvestigationSession | null>(null)
   const [question, setQuestion] = useState('')
@@ -193,47 +192,6 @@ const InvestigationDraftPage = ({ mode, onImportedFiles }: IInvestigationDraftPa
         >
           Retry
         </Button>
-      </main>
-    )
-  }
-
-  if (mode === 'summary' && current) {
-    return (
-      <main className="investigation-draft investigation-draft--summary">
-        <header>
-          <p className="investigation-draft__eyebrow">Temporary investigation · Draft</p>
-          <h2>Investigation draft ready</h2>
-          <p>The question and reference/target pair are stored for this backend session.</p>
-        </header>
-        <section className="investigation-draft__summary-card">
-          <h3>Engineering question</h3>
-          <p>{current.question}</p>
-          <dl>
-            <div><dt>Reference</dt><dd className="sl-data">{current.reference.fileName}</dd></div>
-            <div><dt>Target</dt><dd className="sl-data">{current.target.fileName}</dd></div>
-            <div><dt>Revision</dt><dd className="sl-data">{current.revision}</dd></div>
-          </dl>
-        </section>
-        <div className="investigation-draft__notice">
-          <Info aria-hidden="true" size={16} />
-          AI plan generation and approval are intentionally introduced in the next thin slice.
-        </div>
-        <Button asChild variant="outline">
-          <Link to="/investigations/new">
-            <ArrowLeft aria-hidden="true" />
-            Edit investigation
-          </Link>
-        </Button>
-      </main>
-    )
-  }
-
-  if (mode === 'summary') {
-    return (
-      <main className="investigation-draft investigation-draft--status">
-        <h2>No current investigation</h2>
-        <p>The previous draft is unavailable or its recordings were replaced.</p>
-        <Button asChild><Link to="/investigations/new">Start investigation</Link></Button>
       </main>
     )
   }
