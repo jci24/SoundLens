@@ -60,6 +60,14 @@ The investigation components own the four visible states. `importFiles.ts` is re
 - Three-column Results workspace above 900px
 - Ordered single-column content below 900px
 
+## AI Work Visibility
+
+- Coval's evaluation lifecycle is a UX reference for visible staged work, inspectable progress, and human review beside AI output. SoundLens retains its own light visual language and acoustic-verification workflow.
+- While AI plan generation is in flight, show only public workflow phases: reading structured context, matching validated capabilities, and preparing the approval contract.
+- Keep successful fast responses visible briefly enough for users to perceive the transition. Do not delay or conceal failures.
+- Never expose or imitate hidden reasoning. Do not label deterministic DSP execution as AI thinking.
+- Explain why the current plan contains one capability through collapsed progressive disclosure rather than fictional extra steps.
+
 ## Commands
 
 ```bash

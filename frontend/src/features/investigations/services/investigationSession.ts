@@ -51,12 +51,30 @@ export const putCurrentInvestigation = async (
   return response.json() as Promise<IInvestigationSession>
 }
 
-export const generateInvestigationPlan = async (
+let pendingPlanRequest: {
   revision: number
-): Promise<IInvestigationSession> => postInvestigation(
-  '/api/investigations/current/plan',
-  { revision }
-)
+  promise: Promise<IInvestigationSession>
+} | null = null
+
+export const generateInvestigationPlan = (
+  revision: number
+): Promise<IInvestigationSession> => {
+  if (pendingPlanRequest?.revision === revision) {
+    return pendingPlanRequest.promise
+  }
+
+  const promise = postInvestigation(
+    '/api/investigations/current/plan',
+    { revision }
+  ).finally(() => {
+    if (pendingPlanRequest?.promise === promise) {
+      pendingPlanRequest = null
+    }
+  })
+
+  pendingPlanRequest = { revision, promise }
+  return promise
+}
 
 export const approveInvestigationPlan = async (
   revision: number,

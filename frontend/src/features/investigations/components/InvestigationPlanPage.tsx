@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, FileCheck2, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronDown, FileCheck2, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
@@ -8,7 +8,14 @@ import {
   getCurrentInvestigation,
 } from '../services/investigationSession'
 import type { IInvestigationSession } from '../types'
+import {
+  InvestigationPlanningStatus,
+  MINIMUM_PLANNING_DISPLAY_MS,
+} from './InvestigationPlanningStatus'
 import './InvestigationWorkflow.scss'
+
+const wait = (durationMs: number) =>
+  new Promise<void>((resolve) => window.setTimeout(resolve, durationMs))
 
 const InvestigationPlanPage = () => {
   const navigate = useNavigate()
@@ -24,8 +31,10 @@ const InvestigationPlanPage = () => {
         if (!active) return
         if (!current) throw new Error('No current investigation is available.')
         if (current.status === 'draft') {
+          const startedAt = performance.now()
           setStatus('generating')
           const planned = await generateInvestigationPlan(current.revision)
+          await wait(Math.max(0, MINIMUM_PLANNING_DISPLAY_MS - (performance.now() - startedAt)))
           if (!active) return
           setInvestigation(planned)
           setStatus('ready')
@@ -61,11 +70,14 @@ const InvestigationPlanPage = () => {
     }
   }
 
-  if (status === 'loading' || status === 'generating') {
+  if (status === 'generating') {
+    return <InvestigationPlanningStatus />
+  }
+
+  if (status === 'loading') {
     return (
       <main className="investigation-workflow investigation-workflow--status" aria-live="polite">
-        <Sparkles aria-hidden="true" />
-        <p>{status === 'generating' ? 'AI is preparing one bounded compatibility plan…' : 'Restoring investigation…'}</p>
+        <p>Restoring investigation…</p>
       </main>
     )
   }
@@ -117,10 +129,18 @@ const InvestigationPlanPage = () => {
         <div className="investigation-workflow__section-heading">
           <div>
             <p className="investigation-workflow__eyebrow">Proposed sequence</p>
-            <h2 id="plan-steps-heading">{investigation.plan.steps.length} validated {investigation.plan.steps.length === 1 ? 'step' : 'steps'}</h2>
+            <h2 id="plan-steps-heading">{investigation.plan.steps.length} validated {investigation.plan.steps.length === 1 ? 'capability' : 'capabilities'} available</h2>
           </div>
           <p><FileCheck2 aria-hidden="true" size={14} />Deterministic evidence only</p>
         </div>
+        <details className="investigation-workflow__scope-disclosure">
+          <summary>Why is only one step proposed?</summary>
+          <p>
+            Comparison integrity is the only method currently validated for this investigation workflow.
+            AI can shape the objective and explanation, but it cannot add analyses the deterministic backend
+            is not yet approved to execute.
+          </p>
+        </details>
         <ol>
           {investigation.plan.steps.map((step, index) => (
             <li className="investigation-workflow__plan-card" key={step.stepId}>

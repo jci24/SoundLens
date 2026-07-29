@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createInvestigationFixture } from '../testFixtures'
-import { readInvestigationRunStream } from './investigationSession'
+import { generateInvestigationPlan, readInvestigationRunStream } from './investigationSession'
 
 const streamOf = (...chunks: string[]) => new ReadableStream<Uint8Array>({
   start(controller) {
@@ -11,6 +11,11 @@ const streamOf = (...chunks: string[]) => new ReadableStream<Uint8Array>({
 })
 
 describe('readInvestigationRunStream', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
   it('emits public activity and returns the final investigation snapshot', async () => {
     const activity = {
       sequence: 3,
@@ -38,5 +43,24 @@ describe('readInvestigationRunStream', () => {
       streamOf('data: not-json\n\n'),
       vi.fn()
     )).rejects.toThrow(/malformed activity/i)
+  })
+
+  it('shares one in-flight plan request for the same investigation revision', async () => {
+    const planned = createInvestigationFixture()
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => planned,
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const [first, second] = await Promise.all([
+      generateInvestigationPlan(4),
+      generateInvestigationPlan(4),
+    ])
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(first).toEqual(planned)
+    expect(second).toEqual(planned)
   })
 })
