@@ -55,7 +55,13 @@ public sealed class PutCurrentInvestigationHandler(
                 Normalize(command.Build),
                 Normalize(command.Firmware),
                 Normalize(command.TestCondition),
-                Normalize(command.AcceptanceCriterion)));
+                Normalize(command.AcceptanceCriterion)),
+            Plan: null,
+            Steps: [],
+            Activity: [],
+            EvidenceReferences: [],
+            Limitations: [],
+            CompatibilityEvidence: null);
 
         return Task.FromResult(investigationStore.Replace(session));
     }

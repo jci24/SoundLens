@@ -16,6 +16,81 @@ public sealed record InvestigationContext(
     string? TestCondition,
     string? AcceptanceCriterion);
 
+public sealed record InvestigationPlan(
+    string PlanId,
+    string Version,
+    string Fingerprint,
+    string Objective,
+    IReadOnlyList<InvestigationPlanStep> Steps);
+
+public sealed record InvestigationPlanStep(
+    string StepId,
+    int Order,
+    string Title,
+    string Purpose,
+    string CapabilityId,
+    string CapabilityLabel,
+    IReadOnlyList<string> RequiredEvidence,
+    IReadOnlyList<string> CompletionCriteria,
+    string CostClass,
+    bool RequiresApproval);
+
+public sealed record InvestigationStepState(
+    string StepId,
+    string Status,
+    IReadOnlyList<string> EvidenceIds);
+
+public sealed record InvestigationActivityEvent(
+    int Sequence,
+    string Intent,
+    string Action,
+    string Status,
+    IReadOnlyList<string> EvidenceIds,
+    IReadOnlyList<string> Limitations);
+
+public sealed record InvestigationEvidenceReference(
+    string EvidenceId,
+    string EvidenceType,
+    string Scope,
+    string ProvenanceFingerprint);
+
+public sealed record InvestigationCompatibilityEvidence(
+    string EvidenceId,
+    string EvidenceType,
+    string Scope,
+    string Status,
+    RecordingPairSnapshot RecordingPair,
+    IReadOnlyList<InvestigationCompatibilityCheck> Checks,
+    IReadOnlyList<string> Limitations,
+    InvestigationProvenanceSnapshot Provenance);
+
+public sealed record RecordingPairSnapshot(
+    string ReferenceRecordingId,
+    string ReferenceFileName,
+    string TargetRecordingId,
+    string TargetFileName);
+
+public sealed record InvestigationCompatibilityCheck(
+    string Code,
+    string Status,
+    string Label,
+    string Detail);
+
+public sealed record InvestigationProvenanceSnapshot(
+    string ContractVersion,
+    string RecordingAAlgorithm,
+    string RecordingAFingerprint,
+    string RecordingBAlgorithm,
+    string RecordingBFingerprint,
+    string ImplementationId,
+    string ImplementationVersion,
+    string ApplicationBuildVersion,
+    string DecoderId,
+    string DecoderVersion,
+    string ParameterFingerprint,
+    string EvidenceFingerprint,
+    IReadOnlyList<string> Limitations);
+
 public sealed record InvestigationSession(
     string InvestigationId,
     long Revision,
@@ -23,9 +98,21 @@ public sealed record InvestigationSession(
     string Question,
     InvestigationRecording Reference,
     InvestigationRecording Target,
-    InvestigationContext Context);
+    InvestigationContext Context,
+    InvestigationPlan? Plan,
+    IReadOnlyList<InvestigationStepState> Steps,
+    IReadOnlyList<InvestigationActivityEvent> Activity,
+    IReadOnlyList<InvestigationEvidenceReference> EvidenceReferences,
+    IReadOnlyList<string> Limitations,
+    InvestigationCompatibilityEvidence? CompatibilityEvidence);
 
 public static class InvestigationStatuses
 {
     public const string Draft = "draft";
+    public const string PlanReady = "plan_ready";
+    public const string Approved = "approved";
+    public const string Running = "running";
+    public const string Completed = "completed";
+    public const string Cancelled = "cancelled";
+    public const string Failed = "failed";
 }
