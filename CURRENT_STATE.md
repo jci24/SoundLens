@@ -1,11 +1,13 @@
 # Current State
 
-Last updated: 2026-07-21
+Last updated: 2026-07-29
 
 ## What Users Can Currently Do
 
 Today SoundLens supports a deterministic analysis workspace for imported recordings:
 
+- start a verification investigation with one question, one reference WAV, one target WAV, and optional bounded context
+- restore that draft while the current backend process and imported-file session remain available
 - move through functional Home, Import, optional Configure, Analysis review, and Evidence routes with persistent navigation and breadcrumbs
 - import WAV recordings from the browser
 - persist uploaded files into a temporary local backend workspace
@@ -23,7 +25,7 @@ Today SoundLens supports a deterministic analysis workspace for imported recordi
 - preview and export a grounded comparison-specific Markdown or PDF report for a valid active A/B pair
 - ask a grounded Copilot about the loaded evidence
 
-The current product is strong as an analysis workspace, but it is not yet a fully comparison-first investigation workflow.
+The current product now has the entry slice of a verification-first investigation workflow. AI planning, approval, execution, evidence-linked review, engineer verdict, and investigation export are not yet connected to that draft.
 
 ## Current Visual Foundation
 
@@ -53,13 +55,17 @@ The current product is strong as an analysis workspace, but it is not yet a full
 - Browser file picking is the primary demo path.
 - The backend persists uploaded files into a temporary local workspace.
 - Imported files are also tracked in an in-memory import session used by analysis and Copilot requests.
-- Browser-visible import results contain only filename, byte size, and content type. Backend filesystem paths remain internal to the imported-file store for DSP, playback, and temporary-file lifecycle management.
+- Successful browser import results include a backend-derived recording ID alongside filename, byte size, and content type. Backend filesystem paths remain internal to the imported-file store for DSP, playback, and temporary-file lifecycle management.
 - `POST /api/import/upload` is the supported browser import path. The local path-based `POST /api/import` endpoint is available only in Development and returns `404` in other environments.
 - `GET /api/import/session` returns ordered browser-safe filename, size, and content-type metadata so the frontend can restore the temporary session after a reload without receiving filesystem paths.
 - `GET /api/import/session/recordings` reads supported WAV headers and returns backend-owned recording IDs, duration, sample rate, channel count, and stable signal identities without generating waveform or spectrum evidence.
 - Import inventory, waveform, and spectrum now share one backend WAV reader for RIFF traversal, PCM/IEEE-float validation, sample normalization, channel interleaving, and full-scale thresholds. Metadata restoration remains header-only. Waveform and spectrum keep feature-owned caches but share one evidence-cache identity, so backend-verified content changes cannot reuse stale decoded samples or full-duration FFT points.
 - Session bootstrap has explicit loading, failure, retry, empty, and populated states. Direct Evidence navigation waits for bootstrap and redirects to Import only after an empty session is confirmed.
 - The current model is session-oriented rather than project-oriented or persistent.
+- `PUT /api/investigations/current` creates or replaces one backend-owned draft over the current reference and target recording IDs. `GET /api/investigations/current` restores it and returns `404` when no valid draft exists.
+- The draft owns its ID, revision, normalized question and context, resolved WAV metadata, and `draft` status. The client cannot supply revisions or file metadata.
+- Replacing the imported files invalidates and clears a draft whose reference or target is no longer present. Restarting the backend clears the in-memory draft.
+- The draft does not yet contain an AI plan, fingerprint, execution state, evidence references, activity, limitations, or verdict.
 - The frontend tracks the two recording-level comparison targets locally so the A/B workflow is visible before a persisted comparison object exists.
 - Compare A and Compare B use explicit accessible recording pickers with replace, clear, duplicate prevention, and atomic swap behavior.
 - Multi-file imports suggest the optional Configure route; users can still bypass A/B setup for focused evidence, while single-file imports continue directly to Evidence.

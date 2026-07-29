@@ -1,4 +1,4 @@
-import { ArrowRight, SlidersHorizontal, Upload } from 'lucide-react'
+import { ArrowRight, FileSearch, SlidersHorizontal, Upload } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '../../../components/ui/button'
 import type { IImportSessionFileSummary } from '../../../common/contracts/import'
@@ -32,8 +32,14 @@ const HomePage = ({ error, files, onRetry, status }: IHomePageProps) => {
         <p className="home-page__lede">
           Compare product sound with deterministic DSP, traceable evidence, and grounded AI explanation.
         </p>
+        <Button asChild size="lg">
+          <Link to="/investigations/new">
+            <FileSearch aria-hidden="true" />
+            Start audio verification
+          </Link>
+        </Button>
         {!hasRecordings && status === 'ready' && (
-          <Button asChild size="lg">
+          <Button asChild size="lg" variant="outline">
             <Link to="/import">
               <Upload aria-hidden="true" />
               Import recordings

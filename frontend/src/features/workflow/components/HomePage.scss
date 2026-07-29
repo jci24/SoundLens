@@ -35,6 +35,11 @@
     line-height: 1.55;
   }
 
+  &__hero > [data-slot='button'] {
+    margin-right: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
   &__current {
     margin-top: clamp(3rem, 8vw, 6rem);
     padding-top: 1.25rem;

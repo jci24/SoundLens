@@ -1,6 +1,6 @@
 # SoundLens Project Context
 
-Last updated: 2026-07-22
+Last updated: 2026-07-29
 
 ## Product Problem
 
@@ -19,6 +19,8 @@ The first desk-research synthesis identifies automotive NVH as the leading disco
 Industrial machinery and rotating equipment are the strongest adjacent hypothesis. Appliances and broader product sound, headphones and loudspeakers, acoustic consultancies, and hearing-device engineering remain active discovery segments rather than positioning commitments.
 
 This hypothesis comes primarily from public incumbent-vendor material, not direct customer validation. It supports the existence of engineering-test investigation work but does not prove that comparison, manual setup, tool fragmentation, or reporting is the dominant problem. Direct interviews, workflow observation, prototype tests, and commercial commitments are the next gates. See [the cross-domain problem-hypothesis synthesis](docs/product/research/2026-07-22-problem-hypothesis-synthesis.md) and [the first NVH opportunity synthesis](docs/product/research/2026-07-16-nvh-opportunity-synthesis.md).
+
+Embedded-DSP and audio-ML verification is now the first prototype-testing wedge for the new investigation workflow. This is a validation choice, not a permanent segment or positioning commitment. Before expanding the executable workflow beyond compatibility evidence, test it with 3–5 engineers using recent reference-versus-target work and capture consequences, trust concerns, deployment constraints, and willingness to trial with their own files.
 
 ## Initial Comparison Workflow
 
@@ -44,7 +46,7 @@ SoundLens should be positioned as an AI-assisted acoustic investigation and prod
 
 It is not a generic chatbot, DAW, audio editor, or freeform dashboard builder.
 
-The long-term Copilot direction is an agentic acoustic investigation workspace: users state an acoustic question, the Copilot proposes and operates a traceable investigation, the backend remains the numerical authority, and the resulting evidence stays editable and reviewable in the workspace. This direction is staged after validation of the current A/B comparison wedge and is detailed in [docs/product/agentic-copilot-strategy.md](docs/product/agentic-copilot-strategy.md).
+The active MVP direction is an agentic acoustic investigation workspace: users state an engineering question, identify a reference and target, approve an AI-proposed bounded plan, observe deterministic execution, review evidence-linked findings, record their own verdict, and export the trace. The backend remains the numerical authority and AI never assigns the verdict. Delivery is staged in independently reviewable slices and remains subject to direct workflow validation. The broader capability direction is detailed in [docs/product/agentic-copilot-strategy.md](docs/product/agentic-copilot-strategy.md).
 
 SoundLens may expand to additional analysis workflows only through customer-driven discovery and deterministic capability validation. Requested analyses should be grouped around recurring user decisions and implemented as typed, reusable primitives or recipes where practical, rather than accumulated as unrelated one-off metrics. The research and decision process is defined in [docs/product/analysis-capability-discovery.md](docs/product/analysis-capability-discovery.md).
 
@@ -76,17 +78,17 @@ Implications:
 
 ## Current Validation Goal
 
-Use a credible, reviewable demo to test whether fragmented investigation context and evidence create a frequent, severe, unresolved, and commercially important problem in one coherent acoustic product-development segment.
+Use a credible, reviewable audio-verification investigation demo to test whether fragmented context, evidence, and review work create a frequent, severe, unresolved, and commercially important problem. Embedded-DSP and audio-ML engineers are the first validation wedge; broader positioning remains open.
 
 ## Immediate Product Milestone
 
-The current milestone is to harden the first focused A/B comparison workflow:
+The current milestone is the first session-scoped investigation journey:
 
-- assign recordings to Compare A and Compare B
-- validate comparable signals
-- compute deterministic pairwise comparison results with explicit limitations
-- present comparison metrics without unsupported cross-unit importance claims
-- complete drill-down from the selected metric into the underlying evidence
+- capture one engineering question and exactly one reference/target WAV pair
+- preserve backend-owned recording identities and validated metadata
+- restore the draft during the current backend session
+- invalidate the draft when its imported recordings are replaced
+- next, add one approval-gated compatibility plan and deterministic execution step
 
 ## In-Scope Boundaries
 
@@ -108,7 +110,7 @@ The immediate roadmap should not expand into:
 - microservices or distributed infrastructure
 - speculative ML anomaly detection
 - multi-model routing or local coding models in-product
-- broad persistence/platform or autonomous-agent work before workflow validation
+- database persistence, project libraries, or unbounded autonomous-agent work before workflow validation
 
 ## Active Strategic Risks
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-07-21
+Last updated: 2026-07-29
 
 ## Dual-Track Operating Model
 
@@ -20,14 +20,32 @@ The detailed milestones below describe shipped foundations and possible expansio
 ### Now — parallel commitments
 
 Product discovery:
+- test the clickable verification prototype with 3–5 embedded-DSP or audio-ML verification engineers before executable planning expands beyond compatibility
 - run the next three-interview checkpoint while building toward 12-16 recent-work interviews across automotive NVH and adjacent acoustic product-development segments
 - observe 3-5 real or anonymized investigation workflows, including trigger, decision, context, tools, evidence chain, material consequence, and typical and worst-case scale
 - test whether the current Evidence workflow, reports, and approval-gated Sona navigation reduce effort or improve decision confidence
 
 Product and engineering:
-- maintain the shipped comparison, evidence, playback, reporting, and Copilot trust boundaries while discovery runs
-- continue bounded UX, reliability, test, architecture, accessibility, and evidence-integrity slices that do not presume a customer segment or unvalidated analysis method
+- deliver the AI audio-verification MVP as sequential approval-gated vertical slices while preserving the shipped comparison, evidence, playback, reporting, and Copilot trust boundaries
+- keep investigations session-scoped and reuse only validated deterministic evidence until persistence or new analysis methods pass their own gates
 - address confirmed regressions, security issues, privacy leaks, and maintainability risks without waiting for a discovery checkpoint
+
+Active delivery sequence:
+
+1. reference-versus-target investigation draft
+2. AI-planned compatibility loop
+3. level-and-dynamics evidence with constrained plan editing
+4. waveform evidence
+5. spectrum evidence
+6. grounded findings and evidence navigation
+7. one approved ROI follow-up
+8. engineer verdict and investigation report
+9. verification-first MVP cutover
+
+Current status:
+
+- Slice 1 is shipped through the merged draft-contract, UI-foundation, and `codex/investigation-draft` integration branches.
+- Slices 2–9 remain unimplemented and must each use a separate merged branch.
 
 Rolling discovery decision:
 - at each checkpoint, choose or revise one evidence-backed product wedge, continue discovery, or reject/reframe the segment hypothesis using recorded supporting and disconfirming evidence

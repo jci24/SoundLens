@@ -9,6 +9,8 @@ const routeLabels: Record<string, string> = {
   '/setup': 'Configure',
   '/analysis': 'Analysis',
   '/evidence': 'Evidence',
+  '/investigations/new': 'New investigation',
+  '/investigations/current/plan': 'Investigation draft',
 }
 
 interface IBreadcrumbBarProps {
