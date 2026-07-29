@@ -58,7 +58,7 @@ const renderPage = () => render(
     <Routes>
       <Route
         path="/investigations/new"
-        element={<InvestigationDraftPage onImportedFiles={vi.fn()} />}
+        element={<InvestigationDraftPage />}
       />
       <Route path="/investigations/current/plan" element={<div>Draft summary route</div>} />
     </Routes>
@@ -79,13 +79,13 @@ describe('InvestigationDraftPage', () => {
     expect(screen.getByText('reference.wav')).toBeInTheDocument()
     expect(screen.getByText('target.wav')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Voice Processor')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /update investigation/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /update and review plan/i })).toBeInTheDocument()
   })
 
   it('requires both files when creating a new investigation', async () => {
     vi.mocked(getCurrentInvestigation).mockResolvedValue(null)
     renderPage()
-    await screen.findByRole('heading', { name: /from engineering question/i })
+    await screen.findByRole('heading', { name: /what do you need to verify/i })
 
     fireEvent.change(screen.getByLabelText('Engineering question'), {
       target: { value: 'Compare the target with the reference' },
@@ -94,7 +94,7 @@ describe('InvestigationDraftPage', () => {
     fireEvent.change(screen.getByLabelText('Reference WAV file'), {
       target: { files: [reference] },
     })
-    fireEvent.click(screen.getByRole('button', { name: /create investigation/i }))
+    fireEvent.click(screen.getByRole('button', { name: /build investigation plan/i }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/choose both/i)
     expect(uploadFiles).not.toHaveBeenCalled()
@@ -110,7 +110,7 @@ describe('InvestigationDraftPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Temporary workspace unavailable.')
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-    expect(await screen.findByRole('heading', { name: /from engineering question/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /what do you need to verify/i })).toBeInTheDocument()
     expect(getCurrentInvestigation).toHaveBeenCalledTimes(2)
   })
 
@@ -126,7 +126,7 @@ describe('InvestigationDraftPage', () => {
     vi.mocked(putCurrentInvestigation).mockResolvedValue(draft)
 
     renderPage()
-    await screen.findByRole('heading', { name: /from engineering question/i })
+    await screen.findByRole('heading', { name: /what do you need to verify/i })
     fireEvent.change(screen.getByLabelText('Engineering question'), {
       target: { value: draft.question },
     })
@@ -134,7 +134,7 @@ describe('InvestigationDraftPage', () => {
     const target = new File(['target'], 'target.wav', { type: 'audio/wav' })
     fireEvent.change(screen.getByLabelText('Reference WAV file'), { target: { files: [reference] } })
     fireEvent.change(screen.getByLabelText('Target WAV file'), { target: { files: [target] } })
-    fireEvent.click(screen.getByRole('button', { name: /create investigation/i }))
+    fireEvent.click(screen.getByRole('button', { name: /build investigation plan/i }))
 
     await waitFor(() => expect(putCurrentInvestigation).toHaveBeenCalledWith(
       expect.objectContaining({

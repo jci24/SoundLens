@@ -1,21 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
-
-vi.mock('./features/workflow/components/EvidencePage', () => ({
-  EvidencePage: ({ importedRecordingCount }: { importedRecordingCount: number }) => (
-    <div>Evidence workspace with {importedRecordingCount} recordings</div>
-  ),
-}))
-
-vi.mock('./features/workflow/components/InvestigationSetupPage', () => ({
-  InvestigationSetupPage: () => <div>Configure comparison workspace</div>,
-}))
-
-vi.mock('./features/workflow/components/AnalysisReviewPage', () => ({
-  AnalysisReviewPage: () => <div>Analysis review workspace</div>,
-}))
 
 vi.mock('./features/investigations/components/InvestigationDraftPage', () => ({
   InvestigationDraftPage: () => <div>New verification investigation</div>,
@@ -30,45 +16,24 @@ vi.mock('./features/investigations/components/InvestigationRunPage', () => ({
 }))
 
 vi.mock('./features/investigations/components/InvestigationReviewPage', () => ({
-  InvestigationReviewPage: () => <div>Investigation review workspace</div>,
+  InvestigationReviewPage: () => <div>Investigation results workspace</div>,
 }))
 
-vi.mock('./features/analysis/copilot/components/CopilotSidebar', () => ({
-  CopilotSidebar: ({ isOpen, routeName }: { isOpen: boolean; routeName: string }) => (
-    <div>{`Shell Copilot ${isOpen ? 'open' : 'closed'} on ${routeName}`}</div>
-  ),
-}))
-
-vi.mock('./features/import/components/ImportWorkspace', () => ({
-  ImportWorkspace: ({ onImportedFiles }: { onImportedFiles: (files: unknown[]) => void }) => (
-    <>
-      <button
-        type="button"
-        onClick={() => onImportedFiles([
-          { fileName: 'new.wav', sizeBytes: 42, contentType: 'audio/wav' },
-        ])}
-      >
-        Complete import
-      </button>
-      <button
-        type="button"
-        onClick={() => onImportedFiles([
-          { fileName: 'baseline.wav', sizeBytes: 42, contentType: 'audio/wav' },
-          { fileName: 'candidate.wav', sizeBytes: 43, contentType: 'audio/wav' },
-        ])}
-      >
-        Complete multi-file import
-      </button>
-    </>
-  ),
-}))
-
-const populatedSession = {
-  files: [
-    { fileName: 'baseline.wav', sizeBytes: 123, contentType: 'audio/wav' },
-    { fileName: 'candidate.wav', sizeBytes: 456, contentType: 'audio/wav' },
-  ],
-}
+const investigation = (status: string) => ({
+  investigationId: 'inv_v1_1234567890abcdef12345678',
+  revision: 2,
+  status,
+  question: 'Did the target output change?',
+  reference: { recordingId: 'reference-id', fileName: 'reference.wav' },
+  target: { recordingId: 'target-id', fileName: 'target.wav' },
+  context: {},
+  plan: null,
+  steps: [],
+  activity: [],
+  evidenceReferences: [],
+  limitations: [],
+  compatibilityEvidence: null,
+})
 
 const renderApp = (initialEntry = '/') => render(
   <MemoryRouter initialEntries={[initialEntry]}>
@@ -76,153 +41,81 @@ const renderApp = (initialEntry = '/') => render(
   </MemoryRouter>
 )
 
-describe('App workflow routes', () => {
+describe('App investigation workflow', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
-  it('restores a temporary session and presents functional Home navigation', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => populatedSession }))
+  it('opens a new investigation when the backend session is empty', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }))
 
     renderApp()
 
-    expect(screen.getByText('Restoring temporary workspace')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Turn repeated recordings into reviewable evidence.' })).not.toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Current investigation' })).toBeInTheDocument()
-    expect(screen.getByText('baseline.wav')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Evidence' })).toHaveAttribute('href', '/evidence')
-    expect(screen.getByRole('link', { name: 'Evidence' })).toHaveAttribute('title', 'Evidence')
-    expect(screen.getByRole('link', { name: 'Analysis setup' })).toHaveAttribute('href', '/analysis')
-    expect(screen.getAllByRole('link', { name: 'Configure comparison' })).toHaveLength(2)
-    expect(screen.getAllByRole('link', { name: 'Configure comparison' })).toEqual(
-      expect.arrayContaining([expect.objectContaining({ pathname: '/setup' })])
-    )
-    expect(screen.getByText(/not yet a saved project/i)).toBeInTheDocument()
-  })
-
-  it('starts the verification-first workflow from Home', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => populatedSession }))
-
-    renderApp()
-
-    await screen.findByRole('heading', { name: 'Current investigation' })
-    fireEvent.click(screen.getByRole('link', { name: 'Start audio verification' }))
-
+    expect(screen.getByRole('heading', { name: 'Restoring investigation' })).toBeInTheDocument()
     expect(await screen.findByText('New verification investigation')).toBeInTheDocument()
-    expect(screen.getByText('New investigation', { selector: '[aria-current="page"]' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New' })).toHaveAttribute('aria-current', 'step')
   })
 
-  it('keeps Copilot open across routes and closes it when recordings are replaced', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => populatedSession }))
+  it.each([
+    ['draft', 'Investigation plan workspace', 'Plan review'],
+    ['plan_ready', 'Investigation plan workspace', 'Plan review'],
+    ['cancelled', 'Investigation plan workspace', 'Plan review'],
+    ['failed', 'Investigation plan workspace', 'Plan review'],
+    ['approved', 'Investigation run workspace', 'Running'],
+    ['running', 'Investigation run workspace', 'Running'],
+    ['awaiting_approval', 'Investigation results workspace', 'Results'],
+    ['completed', 'Investigation results workspace', 'Results'],
+  ])('resumes %s at the correct workflow state', async (status, content, step) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => investigation(status),
+    }))
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Current investigation' })
-    fireEvent.click(screen.getByRole('button', { name: 'Open Sona' }))
-    expect(screen.getByText('Shell Copilot open on home')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('link', { name: 'Import recordings' }))
-    expect(await screen.findByText('Shell Copilot open on import')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Complete import' }))
-
-    expect(await screen.findByText('Shell Copilot closed on evidence')).toBeInTheDocument()
+    expect(await screen.findByText(content)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: step })).toHaveAttribute('aria-current', 'step')
   })
 
-  it('waits for session bootstrap before allowing direct Evidence navigation', async () => {
-    let resolveRequest: ((value: unknown) => void) | null = null
-    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise((resolve) => {
-      resolveRequest = resolve
-    })))
+  it.each(['/import', '/setup', '/analysis', '/evidence', '/unknown'])(
+    'redirects the retired %s route through the investigation resolver',
+    async (legacyRoute) => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }))
 
-    renderApp('/evidence')
+      renderApp(legacyRoute)
 
-    expect(screen.getByText('Restoring temporary workspace')).toBeInTheDocument()
+      expect(await screen.findByText('New verification investigation')).toBeInTheDocument()
+    }
+  )
 
-    await act(async () => {
-      resolveRequest?.({ ok: true, json: async () => populatedSession })
-    })
-
-    expect(await screen.findByText('Evidence workspace with 2 recordings')).toBeInTheDocument()
-    expect(screen.getByText('Evidence', { selector: '[aria-current="page"]' })).toBeInTheDocument()
-  })
-
-  it('redirects an empty direct Evidence route to Import and keeps Evidence unavailable', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ files: [] }) }))
-
-    renderApp('/evidence')
-
-    expect(await screen.findByRole('heading', { name: 'Import recordings' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Evidence unavailable until recordings are imported')).toHaveAttribute('aria-disabled', 'true')
-  })
-
-  it('navigates to Evidence after a successful replacement import', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => populatedSession }))
-
-    renderApp('/import')
-
-    expect(await screen.findByRole('heading', { name: 'Replace recordings' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Complete import' }))
-
-    expect(await screen.findByText('Evidence workspace with 1 recordings')).toBeInTheDocument()
-  })
-
-  it('suggests optional comparison configuration after a multi-file import', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => populatedSession }))
-
-    renderApp('/import')
-    expect(await screen.findByRole('heading', { name: 'Replace recordings' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Complete multi-file import' }))
-
-    expect(await screen.findByText('Configure comparison workspace')).toBeInTheDocument()
-    expect(screen.getByText('Configure', { selector: '[aria-current="page"]' })).toBeInTheDocument()
-  })
-
-  it('redirects an empty direct Configure route to Import', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ files: [] }) }))
-
-    renderApp('/setup')
-
-    expect(await screen.findByRole('heading', { name: 'Import recordings' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Configure unavailable until recordings are imported')).toHaveAttribute('aria-disabled', 'true')
-  })
-
-  it('guards Analysis until recordings exist and restores it for a populated session', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ files: [] }) }))
-
-    const emptyRender = renderApp('/analysis')
-    expect(await screen.findByRole('heading', { name: 'Import recordings' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Analysis unavailable until recordings are imported')).toHaveAttribute('aria-disabled', 'true')
-    emptyRender.unmount()
-
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => populatedSession }))
-    renderApp('/analysis')
-
-    expect(await screen.findByText('Analysis review workspace')).toBeInTheDocument()
-    expect(screen.getByText('Analysis', { selector: '[aria-current="page"]' })).toBeInTheDocument()
-  })
-
-  it('shows a retryable bootstrap failure and recovers without treating the session as empty', async () => {
+  it('shows a retryable restoration failure', async () => {
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce({ ok: false })
-      .mockResolvedValueOnce({ ok: true, json: async () => populatedSession })
+      .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ message: 'Workspace unavailable.' }) })
+      .mockResolvedValueOnce({ ok: false, status: 404 })
     vi.stubGlobal('fetch', fetchMock)
 
-    renderApp('/evidence')
+    renderApp()
 
-    expect(await screen.findByRole('heading', { name: 'Workspace restoration failed' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Import recordings' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Workspace unavailable.')
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
-    expect(await screen.findByText('Evidence workspace with 2 recordings')).toBeInTheDocument()
+    expect(await screen.findByText('New verification investigation')).toBeInTheDocument()
   })
 
-  it('redirects unknown routes to Home', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ files: [] }) }))
+  it('allows navigation only to completed workflow states', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => investigation('completed'),
+    }))
 
-    renderApp('/does-not-exist')
+    renderApp()
+    expect(await screen.findByText('Investigation results workspace')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Plan review' }))
 
-    expect(await screen.findByRole('heading', { name: 'Turn repeated recordings into reviewable evidence.' })).toBeInTheDocument()
-    expect(screen.getByText('Home', { selector: '[aria-current="page"]' })).toBeInTheDocument()
+    expect(await screen.findByText('Investigation plan workspace')).toBeInTheDocument()
   })
 })

@@ -1,0 +1,30 @@
+.investigation-resolver {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  width: min(100% - 2rem, 42rem);
+  min-height: 100%;
+  margin: 0 auto;
+
+  &__eyebrow {
+    margin: 0 0 0.4rem;
+    color: var(--sl-analysis);
+    font-size: var(--font-xs);
+    font-weight: 680;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.65rem, 4vw, 2.4rem);
+    letter-spacing: -0.035em;
+  }
+
+  p:not(.investigation-resolver__eyebrow) {
+    max-width: 36rem;
+    margin: 0.65rem 0 1.25rem;
+    color: var(--sl-text-muted);
+    line-height: 1.55;
+  }
+}
