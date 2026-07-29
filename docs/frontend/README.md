@@ -66,7 +66,7 @@ The investigation components own the four visible states. `importFiles.ts` is re
 - While AI plan generation is in flight, show only public workflow phases: reading structured context, matching validated capabilities, and preparing the approval contract.
 - Keep successful fast responses visible briefly enough for users to perceive the transition. Do not delay or conceal failures.
 - Never expose or imitate hidden reasoning. Do not label deterministic DSP execution as AI thinking.
-- Explain why the current plan contains one capability through collapsed progressive disclosure rather than fictional extra steps.
+- Keep the current validated-capability count explicit without adding fictional steps.
 
 ## Commands
 
