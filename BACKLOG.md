@@ -24,8 +24,8 @@ Turn the current SoundLens foundations into a reviewable workflow where AI propo
 Ordered slices:
 
 1. **Completed — `codex/investigation-draft`:** question, exactly one reference/target WAV pair, optional context, backend-owned session draft, restoration, and invalidation.
-2. **Next — `codex/investigation-compatibility-loop`:** one validated `comparison_integrity` plan, revision/fingerprint approval, SSE execution, cancellation, and `E-01`.
-3. **`codex/investigation-level-dynamics`:** optional backend-defined level/dynamics step and `E-02`.
+2. **Completed — `codex/investigation-compatibility-loop`:** one validated `comparison_integrity` plan, revision/fingerprint approval, SSE execution, cancellation, and `E-01`.
+3. **Discovery-gated — `codex/investigation-level-dynamics`:** optional backend-defined level/dynamics step and `E-02`.
 4. **`codex/investigation-waveform-evidence`:** executable waveform evidence and `E-03`.
 5. **`codex/investigation-spectrum-evidence`:** executable spectrum evidence and `E-04`.
 6. **`codex/investigation-grounded-findings`:** structured grounded synthesis with evidence navigation and deterministic fallback.

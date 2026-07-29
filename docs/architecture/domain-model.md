@@ -76,6 +76,15 @@ The current application is still organized around an analysis workspace rather t
 - The plan fingerprint changes when validated scope, prose, capability metadata, dependencies, evidence requirements, cost, or approval policy changes. It is not a persisted investigation identifier.
 - A preview cannot execute analyses, approve actions, mutate workspace state, or become measured evidence. Ambiguous objectives produce a clarification question and no plan.
 
+### Current Verification Investigation Plan
+
+- A separate session-owned executable plan used only by the `/investigations/current/*` workflow.
+- AI provides bounded objective, title, purpose, and limitations. The backend replaces all policy with exactly one `comparison_integrity` step, fixed required evidence, fixed completion criteria, bounded cost, and mandatory approval.
+- The fingerprint covers the complete validated plan contract. Approval and execution require the current session revision and exact fingerprint; stale requests fail closed.
+- Execution can produce only `E-01`, a compact backend-owned compatibility snapshot over sample rate, full-duration scope, signal alignment, calibration availability, limitations, and current-session provenance.
+- Activity records public intent, action, status, evidence IDs, and limitations. It never records hidden reasoning, prompts, raw tool output, or raw audio.
+- Completion means evidence is available for review. It does not mean the target passed or met a free-text acceptance criterion.
+
 ### Report Snapshot
 
 - A normalized export snapshot built from current workspace state, selected signals, and optional ROI.

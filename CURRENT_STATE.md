@@ -8,6 +8,8 @@ Today SoundLens supports a deterministic analysis workspace for imported recordi
 
 - start a verification investigation with one question, one reference WAV, one target WAV, and optional bounded context
 - restore that draft while the current backend process and imported-file session remain available
+- receive a one-step AI-planned compatibility investigation, review its fixed evidence contract, and approve its exact revision and fingerprint
+- observe deterministic compatibility execution over SSE, cancel the active request, and review `E-01` sample-rate, time-scope, signal-alignment, calibration-state, limitation, and provenance evidence
 - move through functional Home, Import, optional Configure, Analysis review, and Evidence routes with persistent navigation and breadcrumbs
 - import WAV recordings from the browser
 - persist uploaded files into a temporary local backend workspace
@@ -25,7 +27,7 @@ Today SoundLens supports a deterministic analysis workspace for imported recordi
 - preview and export a grounded comparison-specific Markdown or PDF report for a valid active A/B pair
 - ask a grounded Copilot about the loaded evidence
 
-The current product now has the entry slice of a verification-first investigation workflow. AI planning, approval, execution, evidence-linked review, engineer verdict, and investigation export are not yet connected to that draft.
+The current product now has the first complete verification-first loop: question, reference/target pair, AI plan, explicit approval, deterministic compatibility execution, and evidence review. Level/dynamics, waveform, spectrum, grounded interpretation, ROI follow-up, engineer verdict, and investigation export are not yet connected to this workflow.
 
 ## Current Visual Foundation
 
@@ -65,7 +67,11 @@ The current product now has the entry slice of a verification-first investigatio
 - `PUT /api/investigations/current` creates or replaces one backend-owned draft over the current reference and target recording IDs. `GET /api/investigations/current` restores it and returns `404` when no valid draft exists.
 - The draft owns its ID, revision, normalized question and context, resolved WAV metadata, and `draft` status. The client cannot supply revisions or file metadata.
 - Replacing the imported files invalidates and clears a draft whose reference or target is no longer present. Restarting the backend clears the in-memory draft.
-- The draft does not yet contain an AI plan, fingerprint, execution state, evidence references, activity, limitations, or verdict.
+- The session can now contain one backend-validated `comparison_integrity` plan, plan fingerprint, revision-bound approval, step state, public activity, limitations, an `E-01` evidence reference, and a compact compatibility/provenance snapshot.
+- Raw audio is never sent to the plan model. The model receives the engineering question, optional text context, and backend-resolved duration, sample-rate, and channel metadata. Capability policy, evidence requirements, completion criteria, cost, approval, fingerprints, execution, and compatibility results remain backend-owned.
+- `POST /api/investigations/current/plan` returns an explicit `503` when model configuration is missing and rejects invalid or conclusion-bearing plan output. `POST /api/investigations/current/approve` and `/run` fail closed on stale revisions or plan fingerprints.
+- `POST /api/investigations/current/run` streams only public intent, action, state, evidence IDs, and limitations. Client cancellation records a cancelled session without evidence; failures record an explicit failed state.
+- `E-01` reuses the existing WAV decoder, channel alignment, comparison-integrity, and provenance services. It does not expose peak, RMS, crest factor, clipping, waveform, or spectrum evidence and never assigns acceptance.
 - The frontend tracks the two recording-level comparison targets locally so the A/B workflow is visible before a persisted comparison object exists.
 - Compare A and Compare B use explicit accessible recording pickers with replace, clear, duplicate prevention, and atomic swap behavior.
 - Multi-file imports suggest the optional Configure route; users can still bypass A/B setup for focused evidence, while single-file imports continue directly to Evidence.
@@ -154,7 +160,7 @@ These findings are useful first-pass cues, but they should still be treated as b
 - Both Copilot endpoints accept up to six completed conversational turns as untrusted language context. A backend resolver converts a follow-up into a standalone question and may select only the current identifier snapshot or one supplied historical snapshot; every measurement is still recomputed, stale historical evidence fails explicitly, and history never enters DSP tools or web search.
 - Model-backed general answers, guidance, research, and workspace investigations show closed-template observable preparation activity. Repeated calls to the same evidence tool are summarized in one accumulated activity row. Direct deterministic RMS, peak, or clipping answers and criterion clarification remain trace-free; prompts, tool arguments and results, internal identifiers, measurements, raw model output, internal routing terminology, and private chain-of-thought are never exposed.
 
-The current Copilot supports bounded workspace evidence, isolated general model knowledge, bounded cited web research, adaptive investigation guidance with optional preview plans, ephemeral per-turn activity traces, shell-wide availability, route-aware product guidance, user-approved allowlisted navigation, and temporary conversation continuity across routes. It has no persisted or named conversations, workspace-plus-web synthesis, deep-research jobs, persisted trace, plan execution, or evidence-mutating workspace actions. It still operates over a temporary workspace rather than a first-class persisted comparison object.
+The current Copilot supports bounded workspace evidence, isolated general model knowledge, bounded cited web research, adaptive investigation guidance with optional preview plans, ephemeral per-turn activity traces, shell-wide availability, route-aware product guidance, user-approved allowlisted navigation, and temporary conversation continuity across routes. Copilot itself still has no persisted or named conversations, workspace-plus-web synthesis, deep-research jobs, persisted trace, or evidence-mutating workspace actions. The separate verification workflow can execute only its approved `comparison_integrity` plan; this does not grant general Copilot execution authority.
 
 ### Current maturity assessment
 

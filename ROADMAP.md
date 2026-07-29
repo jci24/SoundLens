@@ -45,7 +45,9 @@ Active delivery sequence:
 Current status:
 
 - Slice 1 is shipped through the merged draft-contract, UI-foundation, and `codex/investigation-draft` integration branches.
-- Slices 2–9 remain unimplemented and must each use a separate merged branch.
+- Slice 2 is shipped through merged plan-contract, deterministic-execution, UI-contract, visible-workflow, and `codex/investigation-compatibility-loop` integration branches.
+- Slices 3–9 remain unimplemented and must each use a separate merged branch.
+- Slice 3 cannot begin until the 3–5 engineer compatibility-prototype gate is recorded.
 
 Rolling discovery decision:
 - at each checkpoint, choose or revise one evidence-backed product wedge, continue discovery, or reject/reframe the segment hypothesis using recorded supporting and disconfirming evidence
