@@ -1,6 +1,6 @@
 # Domain Model
 
-Last updated: 2026-07-20
+Last updated: 2026-07-29
 
 ## Current Model
 
@@ -10,6 +10,15 @@ The current application is still organized around an analysis workspace rather t
 
 - Represents one imported audio file in the current session.
 - Carries file-level metadata such as file name, duration, sample rate, size, channel count, and recording ID.
+
+### Current Investigation Draft
+
+- One backend-owned, in-memory draft for the current imported-file session.
+- Contains a generated investigation ID, monotonically increasing revision, normalized engineering question, resolved reference and target recording snapshots, optional bounded product/build/firmware/test-condition/acceptance text, and `draft` status.
+- Reference and target must be distinct current-session recording IDs whose files decode as supported WAV metadata.
+- The backend resolves file identity and metadata; the frontend and model cannot author measurement values, paths, revisions, or recording metadata.
+- Replacing either imported recording invalidates and clears the draft. Backend restart also clears it.
+- The draft intentionally has no executable plan, evidence, activity, engineer verdict, or durable storage yet.
 
 ### Signal Or Channel
 

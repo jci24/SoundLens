@@ -59,7 +59,7 @@ public sealed class ImportFilesHandler(
     }
 
     private static ImportedFileResult ToPublicResult(ImportedFileSummary file) =>
-        new(file.FileName, file.SizeBytes, file.ContentType);
+        new(ImportedFileIdentity.BuildRecordingId(file), file.FileName, file.SizeBytes, file.ContentType);
 
     private static string GetSafeFileName(string filePath)
     {

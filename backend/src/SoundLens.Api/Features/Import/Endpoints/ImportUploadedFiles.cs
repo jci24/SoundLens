@@ -83,7 +83,7 @@ public sealed class ImportUploadedFiles : EndpointWithoutRequest<ImportFilesResp
     }
 
     private static ImportedFileResult ToPublicResult(ImportedFileSummary file) =>
-        new(file.FileName, file.SizeBytes, file.ContentType);
+        new(ImportedFileIdentity.BuildRecordingId(file), file.FileName, file.SizeBytes, file.ContentType);
 
     private static string GetSafeFileName(string fileName)
     {

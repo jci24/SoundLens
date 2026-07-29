@@ -6,6 +6,7 @@ using SoundLens.Api.Features.Comparisons.Common;
 using SoundLens.Api.Features.Agent.Common;
 using SoundLens.Api.Features.Agent.Tools;
 using SoundLens.Api.Features.Import.Common;
+using SoundLens.Api.Features.Investigations.Common;
 using SoundLens.Api.Features.Reports.Common;
 using SoundLens.Api.Features.Spectra.Common;
 using SoundLens.Api.Features.Waveforms.Common;
@@ -19,6 +20,7 @@ public static class DependencyInjection
     {
         // Add application services and configurations here
         services.AddSingleton<IImportedFileStore, InMemoryImportedFileStore>();
+        services.AddSingleton<IInvestigationSessionStore, InMemoryInvestigationSessionStore>();
         services.AddSingleton<IImportedRecordingMetadataReader, WavImportedRecordingMetadataReader>();
         services.AddSingleton<IWaveformService, WaveformService>();
         services.AddSingleton<ISpectrumService, SpectrumService>();
