@@ -43,7 +43,8 @@ describe('InvestigationRunPage', () => {
 
     renderPage()
 
-    expect(await screen.findByText(/resolving current inputs/i)).toBeInTheDocument()
+    expect(await screen.findAllByText(/resolving current inputs/i)).toHaveLength(2)
+    expect(screen.getByRole('progressbar')).not.toHaveAttribute('value')
     finishRun()
     expect(await screen.findByText('Review route')).toBeInTheDocument()
   })
