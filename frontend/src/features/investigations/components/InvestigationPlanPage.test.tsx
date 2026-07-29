@@ -38,9 +38,19 @@ describe('InvestigationPlanPage', () => {
 
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: 'Review the proposed investigation plan' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Preparing your investigation' })).toBeInTheDocument()
+    expect(screen.getByText('Reading the engineering question')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Review the proposed investigation plan' })).not.toBeInTheDocument()
+    expect(await screen.findByRole(
+      'heading',
+      { name: 'Review the proposed investigation plan' },
+      { timeout: 2500 }
+    )).toBeInTheDocument()
     expect(generateInvestigationPlan).toHaveBeenCalledWith(1)
     expect(screen.getByText('Comparison integrity')).toBeInTheDocument()
+    expect(screen.getByText('Why is only one step proposed?')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Why is only one step proposed?'))
+    expect(screen.getByText(/only method currently validated/i)).toBeInTheDocument()
     expect(screen.getByText(/approval is bound to revision 2/i)).toBeInTheDocument()
     fireEvent.click(screen.getByText('Method, evidence, and completion details'))
     expect(screen.getByText(/sample_rate/)).toBeInTheDocument()

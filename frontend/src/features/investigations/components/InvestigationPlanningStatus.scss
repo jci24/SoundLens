@@ -1,0 +1,166 @@
+.investigation-planning-status {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  width: min(100% - 2rem, 42rem);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 2rem 0;
+
+  &__signal {
+    position: relative;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    margin-bottom: 1.25rem;
+    border: 1px solid color-mix(in srgb, var(--sl-analysis) 35%, var(--sl-hairline));
+    border-radius: 50%;
+    background: var(--sl-analysis-soft);
+    color: var(--sl-analysis);
+
+    span {
+      position: absolute;
+      inset: -0.35rem;
+      border: 1px solid color-mix(in srgb, var(--sl-analysis) 24%, transparent);
+      border-radius: inherit;
+      animation: investigation-planning-pulse 1.8s ease-out infinite;
+    }
+  }
+
+  header {
+    margin-bottom: 1.5rem;
+
+    > p {
+      margin: 0;
+      color: var(--sl-analysis);
+      font-size: var(--font-xs);
+      font-weight: 680;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0.35rem 0 0.55rem;
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 650;
+      letter-spacing: -0.045em;
+      line-height: 1.04;
+    }
+
+    > span {
+      color: var(--sl-text-muted);
+      line-height: 1.55;
+    }
+  }
+
+  ol {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--sl-hairline);
+    border-radius: var(--sl-radius-panel);
+    background: var(--sl-surface);
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.8rem;
+    padding: 1rem;
+    color: color-mix(in srgb, var(--sl-text-muted) 55%, transparent);
+
+    + li {
+      border-top: 1px solid var(--sl-hairline);
+    }
+
+    strong {
+      color: inherit;
+      font-size: var(--font-sm);
+    }
+
+    p {
+      margin: 0.25rem 0 0;
+      color: inherit;
+      font-size: var(--font-xs);
+      line-height: 1.45;
+    }
+
+    &.is-active {
+      background: color-mix(in srgb, var(--sl-analysis-soft) 48%, var(--sl-surface));
+      color: var(--sl-text);
+    }
+
+    &.is-complete {
+      color: var(--sl-text-muted);
+    }
+  }
+
+  &__phase-icon {
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    place-items: center;
+    border: 1px solid var(--sl-hairline);
+    border-radius: 50%;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--font-xs);
+
+    .is-active & {
+      border-color: color-mix(in srgb, var(--sl-analysis) 50%, var(--sl-hairline));
+      color: var(--sl-analysis);
+
+      svg {
+        animation: investigation-planning-spin 0.9s linear infinite;
+      }
+    }
+
+    .is-complete & {
+      border-color: color-mix(in srgb, var(--sl-analysis) 42%, var(--sl-hairline));
+      background: var(--sl-analysis-soft);
+      color: var(--sl-analysis);
+    }
+  }
+
+  footer {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin-top: 1rem;
+    color: var(--sl-text-muted);
+    font-size: var(--font-xs);
+    line-height: 1.45;
+
+    svg {
+      flex: 0 0 auto;
+      margin-top: 0.1rem;
+    }
+  }
+}
+
+@keyframes investigation-planning-pulse {
+  from {
+    opacity: 0.65;
+    transform: scale(0.86);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes investigation-planning-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .investigation-planning-status {
+    &__signal span,
+    &__phase-icon svg {
+      animation: none;
+    }
+  }
+}
