@@ -12,9 +12,9 @@
     align-items: center;
     min-height: 3.5rem;
     padding: 0.6rem 1.25rem;
-    border-bottom: 1px solid color-mix(in srgb, white 10%, transparent);
-    background: #0f1929;
-    color: white;
+    border-bottom: 1px solid var(--sl-hairline);
+    background: var(--sl-surface);
+    color: var(--sl-text);
   }
 
   &__brand {
@@ -32,7 +32,7 @@
 
     &:focus-visible {
       border-radius: var(--sl-radius-md);
-      outline: 2px solid color-mix(in srgb, var(--sl-analysis) 80%, white);
+      outline: 2px solid var(--sl-analysis);
       outline-offset: 3px;
     }
   }
@@ -42,10 +42,10 @@
     width: 1.85rem;
     height: 1.85rem;
     place-items: center;
-    border: 1px solid color-mix(in srgb, var(--sl-analysis) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--sl-analysis) 35%, var(--sl-hairline));
     border-radius: var(--sl-radius-md);
-    background: color-mix(in srgb, var(--sl-analysis) 18%, transparent);
-    color: color-mix(in srgb, var(--sl-analysis) 75%, white);
+    background: var(--sl-analysis-soft);
+    color: var(--sl-analysis);
   }
 
   &__progress ol {
@@ -63,7 +63,7 @@
     gap: 0.2rem;
 
     > svg {
-      color: rgb(255 255 255 / 25%);
+      color: var(--sl-hairline);
     }
 
     button {
@@ -75,28 +75,29 @@
       border: 0;
       border-radius: var(--sl-radius-md);
       background: transparent;
-      color: rgb(255 255 255 / 34%);
+      color: color-mix(in srgb, var(--sl-text-muted) 62%, transparent);
       font: inherit;
       font-size: var(--font-sm);
       white-space: nowrap;
 
       &[aria-current='step'] {
-        background: rgb(255 255 255 / 12%);
-        color: white;
+        background: var(--sl-surface-subtle);
+        color: var(--sl-text);
         font-weight: 650;
       }
 
       &:not(:disabled):not([aria-current='step']) {
-        color: rgb(255 255 255 / 65%);
+        color: var(--sl-text-muted);
         cursor: pointer;
 
         &:hover {
-          color: white;
+          background: var(--sl-interactive-hover);
+          color: var(--sl-text);
         }
       }
 
       &:focus-visible {
-        outline: 2px solid color-mix(in srgb, var(--sl-analysis) 80%, white);
+        outline: 2px solid var(--sl-analysis);
         outline-offset: 2px;
       }
     }
@@ -105,7 +106,7 @@
   &__session {
     justify-self: end;
     margin: 0;
-    color: rgb(255 255 255 / 42%);
+    color: var(--sl-text-muted);
     font-family: var(--font-mono);
     font-size: var(--font-xs);
   }
@@ -117,7 +118,9 @@
   &__content {
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
 }
 
