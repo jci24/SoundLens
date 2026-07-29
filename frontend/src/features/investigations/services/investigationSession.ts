@@ -1,5 +1,10 @@
 import { API_BASE_URL } from '../../../common/api/config'
-import type { IInvestigationSession, IPutInvestigationRequest } from '../types'
+import type {
+  IInvestigationActivityEvent,
+  IInvestigationRunEnvelope,
+  IInvestigationSession,
+  IPutInvestigationRequest,
+} from '../types'
 
 const readError = async (response: Response, fallback: string) => {
   const body = await response.json().catch(() => null)
@@ -45,3 +50,125 @@ export const putCurrentInvestigation = async (
 
   return response.json() as Promise<IInvestigationSession>
 }
+
+export const generateInvestigationPlan = async (
+  revision: number
+): Promise<IInvestigationSession> => postInvestigation(
+  '/api/investigations/current/plan',
+  { revision }
+)
+
+export const approveInvestigationPlan = async (
+  revision: number,
+  planFingerprint: string
+): Promise<IInvestigationSession> => postInvestigation(
+  '/api/investigations/current/approve',
+  { revision, planFingerprint }
+)
+
+export const streamInvestigationRun = async (
+  revision: number,
+  planFingerprint: string,
+  onActivity: (activity: IInvestigationActivityEvent) => void,
+  signal?: AbortSignal
+): Promise<IInvestigationSession> => {
+  const response = await fetch(`${API_BASE_URL}/api/investigations/current/run`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ revision, planFingerprint }),
+    signal,
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response, 'The investigation could not be started.'))
+  }
+  if (!response.body || !response.headers.get('Content-Type')?.includes('text/event-stream')) {
+    throw new Error('The investigation run stream was unavailable.')
+  }
+
+  return readInvestigationRunStream(response.body, onActivity)
+}
+
+export const readInvestigationRunStream = async (
+  stream: ReadableStream<Uint8Array>,
+  onActivity: (activity: IInvestigationActivityEvent) => void
+): Promise<IInvestigationSession> => {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let result: IInvestigationSession | null = null
+
+  const consume = (eventText: string) => {
+    const data = eventText
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trimStart())
+      .join('\n')
+    if (!data) return
+
+    let envelope: IInvestigationRunEnvelope
+    try {
+      envelope = JSON.parse(data) as IInvestigationRunEnvelope
+    } catch {
+      throw new Error('The investigation stream returned malformed activity.')
+    }
+
+    if (envelope.eventType === 'activity' && isActivity(envelope.activity)) {
+      onActivity(envelope.activity)
+      return
+    }
+    if (envelope.eventType === 'result' && envelope.investigation) {
+      result = envelope.investigation
+      return
+    }
+    if (envelope.eventType === 'error') {
+      throw new Error(envelope.message || 'Compatibility execution failed.')
+    }
+    throw new Error('The investigation stream returned an invalid event.')
+  }
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      buffer += decoder.decode(value, { stream: !done }).replace(/\r\n/g, '\n')
+      let boundary = buffer.indexOf('\n\n')
+      while (boundary >= 0) {
+        consume(buffer.slice(0, boundary))
+        buffer = buffer.slice(boundary + 2)
+        boundary = buffer.indexOf('\n\n')
+      }
+      if (done) break
+    }
+    if (buffer.trim()) consume(buffer)
+  } finally {
+    reader.releaseLock()
+  }
+
+  if (!result) throw new Error('The investigation stream ended before a result was available.')
+  return result
+}
+
+const postInvestigation = async (
+  path: string,
+  body: object
+): Promise<IInvestigationSession> => {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response, 'The investigation could not be updated.'))
+  }
+  return response.json() as Promise<IInvestigationSession>
+}
+
+const isActivity = (
+  value: IInvestigationActivityEvent | undefined
+): value is IInvestigationActivityEvent =>
+  Boolean(value) &&
+  Number.isInteger(value?.sequence) &&
+  typeof value?.intent === 'string' &&
+  typeof value?.action === 'string' &&
+  typeof value?.status === 'string' &&
+  Array.isArray(value?.evidenceIds) &&
+  Array.isArray(value?.limitations)
