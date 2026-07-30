@@ -70,9 +70,10 @@ Current investigation-draft guidance:
 - `GET /api/investigations/current` returns the current draft or `404`. If either referenced recording has been replaced, the store clears the stale draft and returns `404`.
 - `InvestigationSession` is a singleton in-memory contract for the current process. Its ID and revision are backend-owned; restart clears it.
 - Raw audio remains in the temporary workspace and must not be sent to an AI provider.
-- `POST /api/investigations/current/plan` sends only the question, optional text context, and backend-resolved recording metadata to the configured model. Model output is strictly parsed and reduced to planning language; `comparison_integrity` policy is backend-authored.
+- `POST /api/investigations/current/plan` and its SSE counterpart send only the question, optional text context, and backend-resolved recording metadata to the configured model. Model output selects only allowlisted capabilities and supplies bounded planning language; compatibility remains mandatory and every capability policy is reconstructed backend-side.
+- `PUT /api/investigations/current/plan` permits only backend-defined capability toggles. It reissues the revision and plan fingerprint before approval.
 - `POST /api/investigations/current/approve` binds approval to the current revision and plan fingerprint. `POST /api/investigations/current/run` rechecks both, streams public SSE activity, and observes request cancellation.
-- The compatibility executor reuses current input hashing, WAV decoding, signal alignment, integrity assessment, and provenance contracts. `E-01` stores compact compatibility evidence and fingerprints, not dense waveform or spectrum arrays.
+- The investigation executor reuses current input hashing, WAV decoding, signal alignment, integrity assessment, comparison metrics, and provenance contracts. `E-01` stores compact compatibility evidence; optional `E-02` stores aligned peak, RMS, crest-factor, and clipping evidence with backend-owned units and methods.
 - A completed compatibility step means evidence is ready for engineer review. The backend does not interpret free-text acceptance criteria or assign pass/fail.
 
 Current waveform guidance:

@@ -313,6 +313,59 @@
     }
   }
 
+  &__metric-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid var(--sl-hairline);
+
+    section {
+      display: grid;
+      gap: 0.25rem;
+      padding: 1rem;
+      border-right: 1px solid var(--sl-hairline);
+      border-top: 1px solid var(--sl-hairline);
+    }
+
+    p,
+    span {
+      margin: 0;
+      color: var(--sl-text-muted);
+      font-size: var(--font-xs);
+    }
+
+    strong {
+      font-size: var(--font-lg);
+    }
+  }
+
+  &__metric-table-wrap {
+    overflow-x: auto;
+    border-bottom: 1px solid var(--sl-hairline);
+  }
+
+  &__metric-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-xs);
+
+    th,
+    td {
+      padding: 0.7rem 0.8rem;
+      border-bottom: 1px solid var(--sl-hairline);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child {
+      text-align: left;
+    }
+
+    thead th {
+      color: var(--sl-text-muted);
+      font-weight: 600;
+    }
+  }
+
   &__provenance {
     padding: 0.8rem 1rem;
 
@@ -577,7 +630,8 @@
     }
 
     &__checks,
-    &__findings {
+    &__findings,
+    &__metric-grid {
       grid-template-columns: 1fr;
     }
 

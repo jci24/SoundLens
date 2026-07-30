@@ -40,6 +40,7 @@ export interface IInvestigationSession {
   evidenceReferences: IInvestigationEvidenceReference[]
   limitations: string[]
   compatibilityEvidence: IInvestigationCompatibilityEvidence | null
+  levelDynamicsEvidence: IInvestigationLevelDynamicsEvidence | null
 }
 
 export interface IInvestigationPlan {
@@ -118,6 +119,52 @@ export interface IInvestigationCompatibilityEvidence {
     evidenceFingerprint: string
     limitations: string[]
   }
+}
+
+export interface IInvestigationLevelDynamicsEvidence {
+  evidenceId: string
+  evidenceType: string
+  scope: string
+  differenceConvention: string
+  observations: Array<{
+    referenceSignalId: string
+    referenceDisplayName: string
+    targetSignalId: string
+    targetDisplayName: string
+    peakAmplitudeReference: number
+    peakAmplitudeTarget: number
+    peakAmplitudeDelta: number
+    rmsAmplitudeReference: number
+    rmsAmplitudeTarget: number
+    rmsAmplitudeDelta: number
+    crestFactorReference: number
+    crestFactorTarget: number
+    crestFactorDelta: number
+    clippingSampleCountReference: number
+    clippingSampleCountTarget: number
+    clippingSampleCountDelta: number
+  }>
+  aggregateMetrics: Array<{
+    metricKey: string
+    unit: string
+    comparedPairCount: number
+    missingValueCount: number
+    meanDifference: number
+    medianDifference: number
+    minimumDifference: number
+    maximumDifference: number
+    spread: number
+  }>
+  methods: Array<{
+    metricKey: string
+    label: string
+    unit: string
+    methodId: string
+    methodVersion: string
+    definition: string
+  }>
+  limitations: string[]
+  provenance: IInvestigationCompatibilityEvidence['provenance']
 }
 
 export interface IInvestigationRunEnvelope {

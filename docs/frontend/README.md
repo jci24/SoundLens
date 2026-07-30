@@ -47,6 +47,7 @@ The investigation components own the four visible states. `importFiles.ts` is re
 
 - Primary actions remain visible.
 - Plan approval submits the exact current revision and fingerprint.
+- Plan review exposes only backend-defined capability toggles; changing scope returns a new revision and fingerprint.
 - Running consumes public SSE activity and supports cancellation.
 - Evidence citations focus the corresponding evidence card with keyboard and pointer.
 - Loading, missing-session, stale, incompatible, cancelled, and failed states stay explicit.
@@ -66,7 +67,8 @@ The investigation components own the four visible states. `importFiles.ts` is re
 - While AI plan generation is in flight, show only public workflow phases: reading structured context, matching validated capabilities, and preparing the approval contract.
 - Keep successful fast responses visible briefly enough for users to perceive the transition. Do not delay or conceal failures.
 - Never expose or imitate hidden reasoning. Do not label deterministic DSP execution as AI thinking.
-- Keep the current validated-capability count explicit without adding fictional steps.
+- Keep the selected validated-capability count explicit without adding fictional steps.
+- Render level/dynamics values exactly as returned by the backend, including normalized-FS, ratio, sample-count units, scope, methods, and limitations.
 
 ## Commands
 

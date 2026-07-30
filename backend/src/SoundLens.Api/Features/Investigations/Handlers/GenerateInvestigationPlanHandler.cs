@@ -38,7 +38,9 @@ public sealed class GenerateInvestigationPlanHandler(
             {
                 Status = InvestigationStatuses.PlanReady,
                 Plan = plan,
-                Steps = [new InvestigationStepState("step-1", "pending", [])],
+                Steps = plan.Steps
+                    .Select(step => new InvestigationStepState(step.StepId, "pending", []))
+                    .ToArray(),
                 Activity =
                 [
                     new InvestigationActivityEvent(
@@ -51,7 +53,8 @@ public sealed class GenerateInvestigationPlanHandler(
                 ],
                 EvidenceReferences = [],
                 Limitations = generated.Limitations,
-                CompatibilityEvidence = null
+                CompatibilityEvidence = null,
+                LevelDynamicsEvidence = null
             };
         });
     }

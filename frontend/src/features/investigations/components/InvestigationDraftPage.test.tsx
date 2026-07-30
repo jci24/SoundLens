@@ -51,6 +51,7 @@ const draft: IInvestigationSession = {
   evidenceReferences: [],
   limitations: [],
   compatibilityEvidence: null,
+  levelDynamicsEvidence: null,
 }
 
 const renderPage = () => render(

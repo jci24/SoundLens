@@ -28,12 +28,13 @@ An engineer can:
 - add optional bounded context
 - restore the current temporary investigation
 - request or restore a bounded AI-proposed plan
+- add or remove the backend-defined optional level/dynamics step before approval
 - inspect the backend-owned method, evidence requirement, completion criteria, limitations, revision, and fingerprint
 - explicitly approve the exact plan revision and fingerprint
 - observe deterministic execution and public activity over SSE
 - cancel an active run
-- review real `E-01` comparison-integrity evidence and provenance
-- navigate to `E-01` from evidence citations
+- review real `E-01` comparison-integrity evidence and optional `E-02` level/dynamics evidence
+- navigate to current evidence from evidence citations
 
 The Results workspace has three responsive regions:
 
@@ -60,7 +61,7 @@ Replacing imported recordings invalidates an investigation that references them.
 
 ## Current Evidence
 
-Only `comparison_integrity` is executable in the investigation workflow. It produces `E-01` with:
+`comparison_integrity` is mandatory and produces `E-01` with:
 
 - decoded sample-rate compatibility
 - matched full-duration scope
@@ -70,6 +71,8 @@ Only `comparison_integrity` is executable in the investigation workflow. It prod
 - current-session provenance
 
 Completion means that evidence is available for review. It does not mean the target passed, met a free-text criterion, sounds better, or is perceptually equivalent.
+
+`level_dynamics` is optional and produces `E-02` with aligned peak amplitude, RMS amplitude, crest factor, and clipping sample counts. Units remain normalized full scale, ratio, and samples; differences use the backend-owned compare-A-minus-compare-B convention.
 
 ## Safety Boundary
 
@@ -89,7 +92,7 @@ The prototype still requires direct testing with 3–5 target engineers before a
 ## Known Limitations
 
 - No persistent investigations or history
-- No level/dynamics, waveform, or spectrum evidence in this workflow
+- No waveform or spectrum evidence in this workflow
 - No grounded AI interpretation after execution
 - No ROI follow-up
 - No engineer verdict persistence

@@ -1,5 +1,5 @@
 import { Check, LoaderCircle, ShieldCheck, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import type { IInvestigationActivityEvent } from '../types'
 import './InvestigationPlanningStatus.scss'
 
 const planningPhases = [
@@ -17,20 +17,14 @@ const planningPhases = [
   },
 ] as const
 
-const phaseIntervalsMs = [550, 1100] as const
-
 export const MINIMUM_PLANNING_DISPLAY_MS = 1650
 
-const InvestigationPlanningStatus = () => {
-  const [activePhase, setActivePhase] = useState(0)
+interface IInvestigationPlanningStatusProps {
+  activity: IInvestigationActivityEvent[]
+}
 
-  useEffect(() => {
-    const timers = phaseIntervalsMs.map((delay, index) =>
-      window.setTimeout(() => setActivePhase(index + 1), delay)
-    )
-    return () => timers.forEach(window.clearTimeout)
-  }, [])
-
+const InvestigationPlanningStatus = ({ activity }: IInvestigationPlanningStatusProps) => {
+  const activePhase = Math.min(Math.max(activity.length - 1, 0), planningPhases.length - 1)
   return (
     <main
       aria-labelledby="planning-status-title"

@@ -33,6 +33,7 @@ const investigation = (status: string) => ({
   evidenceReferences: [],
   limitations: [],
   compatibilityEvidence: null,
+  levelDynamicsEvidence: null,
 })
 
 const renderApp = (initialEntry = '/') => render(
