@@ -1,7 +1,9 @@
 import { API_BASE_URL } from '../../../common/api/config'
 import type {
   IInvestigationActivityEvent,
+  IFrequencySpectrumResponse,
   IInvestigationRunEnvelope,
+  IInvestigationSpectrumEvidence,
   IInvestigationSession,
   IInvestigationWaveformEvidence,
   ITimeWaveformResponse,
@@ -127,6 +129,43 @@ export const getInvestigationWaveform = async (
     throw new Error('Waveform evidence no longer matches the approved investigation descriptor.')
   }
   return waveform
+}
+
+export const getInvestigationSpectrum = async (
+  evidence: IInvestigationSpectrumEvidence
+): Promise<IFrequencySpectrumResponse> => {
+  const signalIds = evidence.signalPairs.flatMap((pair) => [
+    pair.referenceSignalId,
+    pair.targetSignalId,
+  ])
+  const response = await fetch(`${API_BASE_URL}/api/spectra/frequency`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      binCount: evidence.requestedBinCount,
+      fftSize: evidence.requestedFftSize,
+      signalIds,
+      startTimeSeconds: null,
+      endTimeSeconds: null,
+    }),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response, 'Spectrum evidence could not be restored.'))
+  }
+
+  const spectrum = await response.json() as IFrequencySpectrumResponse
+  const returnedIds = new Set(spectrum.selectedSignals.map((signal) => signal.signalId))
+  if (
+    spectrum.requestedBinCount !== evidence.requestedBinCount ||
+    spectrum.analysis.fftLength !== evidence.actualFftLength ||
+    spectrum.analysis.window !== evidence.window ||
+    spectrum.analysis.amplitudeUnit !== evidence.amplitudeUnit ||
+    signalIds.some((signalId) => !returnedIds.has(signalId)) ||
+    spectrum.selectedSignals.some((signal) => !Array.isArray(signal.points) || signal.points.length === 0)
+  ) {
+    throw new Error('Spectrum evidence no longer matches the approved investigation descriptor.')
+  }
+  return spectrum
 }
 
 export const approveInvestigationPlan = async (

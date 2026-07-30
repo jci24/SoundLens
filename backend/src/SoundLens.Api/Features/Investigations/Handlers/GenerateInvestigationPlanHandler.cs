@@ -55,7 +55,8 @@ public sealed class GenerateInvestigationPlanHandler(
                 Limitations = generated.Limitations,
                 CompatibilityEvidence = null,
                 LevelDynamicsEvidence = null,
-                WaveformEvidence = null
+                WaveformEvidence = null,
+                SpectrumEvidence = null
             };
         });
     }

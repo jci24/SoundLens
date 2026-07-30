@@ -366,6 +366,37 @@
     }
   }
 
+  &__spectrum-findings {
+    padding: 1rem;
+    border-top: 1px solid var(--sl-hairline);
+    background: var(--sl-surface-subtle);
+
+    > ul {
+      display: grid;
+      gap: 0.65rem;
+      margin: 0.75rem 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      padding-left: 0.7rem;
+      border-left: 2px solid var(--sl-analysis);
+    }
+
+    li strong {
+      font-size: var(--font-xs);
+      text-transform: capitalize;
+    }
+
+    li p,
+    > p:last-child {
+      margin: 0.2rem 0 0;
+      color: var(--sl-text-muted);
+      font-size: var(--font-xs);
+    }
+  }
+
   &__provenance {
     padding: 0.8rem 1rem;
 

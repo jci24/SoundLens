@@ -8,6 +8,7 @@ using SoundLens.Api.Features.Import.Common;
 using SoundLens.Api.Features.Investigations.Commands;
 using SoundLens.Api.Features.Investigations.Common;
 using SoundLens.Api.Features.Investigations.Endpoints;
+using SoundLens.Api.Features.Spectra.Common;
 using SoundLens.Api.Features.Waveforms.Common;
 
 namespace SoundLens.Tests;
@@ -257,6 +258,85 @@ public sealed class InvestigationCompatibilityLoopTests
     }
 
     [Fact]
+    public async Task EngineerSelectedSpectrum_ProducesDescriptorAndRestorableBackendPoints()
+    {
+        await using var factory = CreateFactory(new FixedPlanGenerator());
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(8192, 8192, 4096);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var planned = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+            var adjusted = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new
+                {
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint,
+                    capabilityIds = new[] { "comparison_integrity", "spectrum" }
+                },
+                HttpMethod.Put);
+            var approved = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/approve",
+                new
+                {
+                    revision = adjusted.Revision,
+                    planFingerprint = adjusted.Plan!.Fingerprint
+                });
+            var runResponse = await client.PostAsJsonAsync(
+                "/api/investigations/current/run",
+                new
+                {
+                    revision = approved.Revision,
+                    planFingerprint = approved.Plan!.Fingerprint
+                });
+            runResponse.EnsureSuccessStatusCode();
+            var result = ReadEnvelopes(await runResponse.Content.ReadAsStringAsync())
+                .Single(envelope => envelope.EventType == "result").Investigation!;
+
+            Assert.Equal(["E-01", "E-04"], result.EvidenceReferences.Select(item => item.EvidenceId));
+            var spectrumEvidence = Assert.IsType<InvestigationSpectrumEvidence>(result.SpectrumEvidence);
+            Assert.Equal(4096, spectrumEvidence.RequestedFftSize);
+            Assert.Equal(4096, spectrumEvidence.ActualFftLength);
+            Assert.Equal(2049, spectrumEvidence.RequestedBinCount);
+            var pair = Assert.Single(spectrumEvidence.SignalPairs);
+            Assert.DoesNotContain(
+                result.SpectrumEvidence.GetType().GetProperties(),
+                property => property.Name.Contains("Points", StringComparison.Ordinal));
+
+            var spectrumResponse = await client.PostAsJsonAsync(
+                "/api/spectra/frequency",
+                new
+                {
+                    binCount = spectrumEvidence.RequestedBinCount,
+                    fftSize = spectrumEvidence.RequestedFftSize,
+                    signalIds = new[] { pair.ReferenceSignalId, pair.TargetSignalId }
+                });
+            spectrumResponse.EnsureSuccessStatusCode();
+            var denseEvidence = (await spectrumResponse.Content.ReadFromJsonAsync<FrequencySpectrumResponse>())!;
+
+            Assert.Equal(4096, denseEvidence.Analysis.FftLength);
+            Assert.Equal(
+                [pair.ReferenceSignalId, pair.TargetSignalId],
+                denseEvidence.SelectedSignals.Select(signal => signal.SignalId));
+            Assert.All(denseEvidence.SelectedSignals, signal => Assert.Equal(2049, signal.Points.Count));
+            Assert.Equal("completed", result.Steps.Single(step =>
+                step.StepId == result.Plan!.Steps.Single(planStep =>
+                    planStep.CapabilityId == InvestigationPlanFactory.SpectrumCapabilityId).StepId).Status);
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
+    [Fact]
     public async Task PlanGeneration_ReportsMissingAiConfiguration()
     {
         await using var factory = CreateFactory(new MissingPlanGenerator());
@@ -342,21 +422,28 @@ public sealed class InvestigationCompatibilityLoopTests
                 new JsonSerializerOptions(JsonSerializerDefaults.Web))!)
             .ToArray();
 
-    private static async Task<string[]> WritePairAsync(int sampleRateA, int sampleRateB)
+    private static async Task<string[]> WritePairAsync(
+        int sampleRateA,
+        int sampleRateB,
+        int sampleCount = 4)
     {
         var paths = new[]
         {
             Path.Combine(Path.GetTempPath(), $"soundlens-loop-reference-{Guid.NewGuid():N}.wav"),
             Path.Combine(Path.GetTempPath(), $"soundlens-loop-target-{Guid.NewGuid():N}.wav")
         };
-        await File.WriteAllBytesAsync(paths[0], CreateMono16BitWav(sampleRateA));
-        await File.WriteAllBytesAsync(paths[1], CreateMono16BitWav(sampleRateB));
+        await File.WriteAllBytesAsync(paths[0], CreateMono16BitWav(sampleRateA, sampleCount));
+        await File.WriteAllBytesAsync(paths[1], CreateMono16BitWav(sampleRateB, sampleCount));
         return paths;
     }
 
-    private static byte[] CreateMono16BitWav(int sampleRate)
+    private static byte[] CreateMono16BitWav(int sampleRate, int sampleCount)
     {
-        short[] samples = [1000, -1000, 1000, -1000];
+        short[] samples = sampleCount == 4
+            ? [1000, -1000, 1000, -1000]
+            : Enumerable.Range(0, sampleCount)
+                .Select(index => (short)(Math.Sin(2 * Math.PI * 512 * index / sampleRate) * 10_000))
+                .ToArray();
         const short channels = 1;
         const short bitsPerSample = 16;
         const short blockAlign = channels * bitsPerSample / 8;

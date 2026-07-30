@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Button } from '../../../components/ui/button'
 import { getCurrentInvestigation } from '../services/investigationSession'
 import type { IInvestigationSession } from '../types'
+import { InvestigationSpectrumChart } from './InvestigationSpectrumChart'
 import { InvestigationWaveformChart } from './InvestigationWaveformChart'
 import './InvestigationReviewPage.scss'
 
@@ -31,6 +32,7 @@ const InvestigationReviewPage = () => {
   const evidenceRef = useRef<HTMLElement | null>(null)
   const dynamicsRef = useRef<HTMLElement | null>(null)
   const waveformRef = useRef<HTMLElement | null>(null)
+  const spectrumRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     let active = true
@@ -60,11 +62,13 @@ const InvestigationReviewPage = () => {
   }
 
   const focusEvidence = (evidenceId = 'E-01') => {
-    const target = evidenceId === 'E-03'
-      ? waveformRef.current
-      : evidenceId === 'E-02'
-        ? dynamicsRef.current
-        : evidenceRef.current
+    const target = evidenceId === 'E-04'
+      ? spectrumRef.current
+      : evidenceId === 'E-03'
+        ? waveformRef.current
+        : evidenceId === 'E-02'
+          ? dynamicsRef.current
+          : evidenceRef.current
     target?.focus({ preventScroll: true })
     target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
@@ -96,7 +100,8 @@ const InvestigationReviewPage = () => {
   const evidence = investigation.compatibilityEvidence
   const dynamics = investigation.levelDynamicsEvidence
   const waveform = investigation.waveformEvidence
-  const evidenceCount = 1 + Number(Boolean(dynamics)) + Number(Boolean(waveform))
+  const spectrum = investigation.spectrumEvidence
+  const evidenceCount = 1 + Number(Boolean(dynamics)) + Number(Boolean(waveform)) + Number(Boolean(spectrum))
   return (
     <main className="investigation-results">
       <header className="investigation-results__header">
@@ -160,6 +165,13 @@ const InvestigationReviewPage = () => {
               <button className="investigation-results__citation" onClick={() => focusEvidence('E-03')} type="button">
                 <span className="sl-data">E-03</span>
                 Waveform
+                <Link2 aria-hidden="true" size={12} />
+              </button>
+            )}
+            {spectrum && (
+              <button className="investigation-results__citation" onClick={() => focusEvidence('E-04')} type="button">
+                <span className="sl-data">E-04</span>
+                Spectrum
                 <Link2 aria-hidden="true" size={12} />
               </button>
             )}
@@ -333,6 +345,64 @@ const InvestigationReviewPage = () => {
             </article>
           )}
 
+          {spectrum && (
+            <article
+              aria-labelledby="e-04-heading"
+              className="investigation-results__evidence-card"
+              id="E-04"
+              ref={spectrumRef}
+              tabIndex={-1}
+            >
+              <header>
+                <div>
+                  <span className="investigation-results__evidence-id sl-data">{spectrum.evidenceId}</span>
+                  <div>
+                    <p className="investigation-results__eyebrow">Frequency domain</p>
+                    <h3 id="e-04-heading">How do the aligned relative spectra compare?</h3>
+                  </div>
+                </div>
+                <span className="investigation-results__status investigation-results__status--complete">complete</span>
+              </header>
+
+              <InvestigationSpectrumChart evidence={spectrum} />
+
+              {spectrum.findings.length > 0 && (
+                <section className="investigation-results__spectrum-findings">
+                  <p className="investigation-results__eyebrow">Bounded detector findings</p>
+                  <ul>
+                    {spectrum.findings.map((finding, index) => (
+                      <li key={`${finding.signalId}-${finding.category}-${index}`}>
+                        <strong>{finding.recordingRole}: {finding.label}</strong>
+                        {finding.detail && <p>{finding.detail}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                  <p>Findings identify signal features only; they do not establish audibility or cause.</p>
+                </section>
+              )}
+
+              {spectrum.limitations.length > 0 && (
+                <section className="investigation-results__limitations">
+                  <p className="investigation-results__eyebrow">Evidence limitations</p>
+                  <ul>{spectrum.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul>
+                </section>
+              )}
+
+              <details className="investigation-results__provenance">
+                <summary>Method and provenance <ChevronDown aria-hidden="true" size={14} /></summary>
+                <dl>
+                  <div><dt>Method</dt><dd>{spectrum.spectrumType}</dd></div>
+                  <div><dt>Window</dt><dd>{spectrum.window}</dd></div>
+                  <div><dt>Requested FFT</dt><dd className="sl-data">{spectrum.requestedFftSize}</dd></div>
+                  <div><dt>Actual FFT</dt><dd className="sl-data">{spectrum.actualFftLength}</dd></div>
+                  <div><dt>Resolution</dt><dd className="sl-data">{spectrum.frequencyResolutionHz.toFixed(3)} Hz</dd></div>
+                  <div><dt>Amplitude</dt><dd className="sl-data">{spectrum.amplitudeUnit}</dd></div>
+                  <div><dt>Evidence fingerprint</dt><dd className="sl-data">{spectrum.provenance.evidenceFingerprint}</dd></div>
+                </dl>
+              </details>
+            </article>
+          )}
+
           <section aria-labelledby="not-produced-heading" className="investigation-results__not-produced">
             <FileSearch aria-hidden="true" size={18} />
             <div>
@@ -341,7 +411,7 @@ const InvestigationReviewPage = () => {
               <ul>
                 {!dynamics && <li>Level and dynamics evidence</li>}
                 {!waveform && <li>Time-domain waveform evidence</li>}
-                <li>Frequency-domain spectrum evidence</li>
+                {!spectrum && <li>Frequency-domain spectrum evidence</li>}
                 <li>Grounded AI interpretation</li>
               </ul>
             </div>
@@ -369,6 +439,12 @@ const InvestigationReviewPage = () => {
                 <li>
                   <p>{waveform.signalPairs.length} aligned signal pair{waveform.signalPairs.length === 1 ? '' : 's'} has backend-computed full-duration waveform envelope evidence.</p>
                   <button onClick={() => focusEvidence('E-03')} type="button"><span className="sl-data">E-03</span></button>
+                </li>
+              )}
+              {spectrum && (
+                <li>
+                  <p>{spectrum.signalPairs.length} aligned signal pair{spectrum.signalPairs.length === 1 ? '' : 's'} has backend-computed relative spectrum evidence using an actual FFT length of {spectrum.actualFftLength}.</p>
+                  <button onClick={() => focusEvidence('E-04')} type="button"><span className="sl-data">E-04</span></button>
                 </li>
               )}
             </ul>
