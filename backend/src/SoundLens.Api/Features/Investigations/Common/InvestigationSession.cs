@@ -131,6 +131,37 @@ public sealed record InvestigationWaveformSignalPair(
     string TargetDisplayName,
     double DurationSeconds);
 
+public sealed record InvestigationSpectrumEvidence(
+    string EvidenceId,
+    string EvidenceType,
+    string Scope,
+    int RequestedBinCount,
+    int RequestedFftSize,
+    int ActualFftLength,
+    double FrequencyResolutionHz,
+    string Window,
+    string SpectrumType,
+    string AmplitudeUnit,
+    IReadOnlyList<InvestigationSpectrumSignalPair> SignalPairs,
+    IReadOnlyList<InvestigationSpectrumFinding> Findings,
+    IReadOnlyList<string> Limitations,
+    InvestigationProvenanceSnapshot Provenance);
+
+public sealed record InvestigationSpectrumSignalPair(
+    string ReferenceSignalId,
+    string ReferenceDisplayName,
+    string TargetSignalId,
+    string TargetDisplayName,
+    double MaximumFrequencyHz);
+
+public sealed record InvestigationSpectrumFinding(
+    string SignalId,
+    string RecordingRole,
+    string Category,
+    string Severity,
+    string Label,
+    string? Detail);
+
 public sealed record RecordingPairSnapshot(
     string ReferenceRecordingId,
     string ReferenceFileName,
@@ -173,7 +204,8 @@ public sealed record InvestigationSession(
     IReadOnlyList<string> Limitations,
     InvestigationCompatibilityEvidence? CompatibilityEvidence,
     InvestigationLevelDynamicsEvidence? LevelDynamicsEvidence,
-    InvestigationWaveformEvidence? WaveformEvidence);
+    InvestigationWaveformEvidence? WaveformEvidence,
+    InvestigationSpectrumEvidence? SpectrumEvidence);
 
 public static class InvestigationStatuses
 {

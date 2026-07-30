@@ -187,6 +187,15 @@ const InvestigationPlanPage = () => {
             />
             <span><strong>Waveform</strong><small>Aligned full-duration min/max envelopes</small></span>
           </label>
+          <label>
+            <input
+              checked={investigation.plan.steps.some((step) => step.capabilityId === 'spectrum')}
+              disabled={status === 'adjusting'}
+              onChange={(event) => void toggleCapability('spectrum', event.target.checked)}
+              type="checkbox"
+            />
+            <span><strong>Spectrum</strong><small>Relative line spectra and bounded findings</small></span>
+          </label>
         </fieldset>
         <ol>
           {investigation.plan.steps.map((step, index) => (

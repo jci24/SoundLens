@@ -28,12 +28,12 @@ An engineer can:
 - add optional bounded context
 - restore the current temporary investigation
 - request or restore a bounded AI-proposed plan
-- add or remove backend-defined optional level/dynamics and waveform steps before approval
+- add or remove backend-defined optional level/dynamics, waveform, and spectrum steps before approval
 - inspect the backend-owned method, evidence requirement, completion criteria, limitations, revision, and fingerprint
 - explicitly approve the exact plan revision and fingerprint
 - observe deterministic execution and public activity over SSE
 - cancel an active run
-- review real `E-01` comparison-integrity, optional `E-02` level/dynamics, and optional `E-03` waveform evidence
+- review real `E-01` comparison-integrity, optional `E-02` level/dynamics, optional `E-03` waveform, and optional `E-04` spectrum evidence
 - navigate to current evidence from evidence citations
 
 The Results workspace has three responsive regions:
@@ -75,6 +75,8 @@ Completion means that evidence is available for review. It does not mean the tar
 `level_dynamics` is optional and produces `E-02` with aligned peak amplitude, RMS amplitude, crest factor, and clipping sample counts. Units remain normalized full scale, ratio, and samples; differences use the backend-owned compare-A-minus-compare-B convention.
 
 `waveform` is optional and produces `E-03`. The session stores only the approved 1,200-bin full-duration descriptor, aligned signal IDs, method, limitations, and provenance. The Results view restores exact min/max arrays from the existing backend waveform endpoint and maps them into a keyboard-focusable SVG overlay; it does not recompute DSP bins.
+
+`spectrum` is optional and produces `E-04`. The backend requests a 4,096-sample rectangular-window FFT and 2,049 one-sided relative-dB lines, records the actual FFT length and resolution, and explicitly limits shorter signals. The session stores aligned signal references, method metadata, bounded detector findings, limitations, and provenance—not dense points. The Results view restores points from the existing spectrum endpoint and renders a logarithmic-frequency overlay without audibility, physical-SPL, or causal claims.
 
 ## Safety Boundary
 

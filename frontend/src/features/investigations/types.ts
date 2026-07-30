@@ -42,6 +42,7 @@ export interface IInvestigationSession {
   compatibilityEvidence: IInvestigationCompatibilityEvidence | null
   levelDynamicsEvidence: IInvestigationLevelDynamicsEvidence | null
   waveformEvidence: IInvestigationWaveformEvidence | null
+  spectrumEvidence: IInvestigationSpectrumEvidence | null
 }
 
 export interface IInvestigationPlan {
@@ -201,6 +202,79 @@ export interface ITimeWaveformResponse {
     isCalibrated: boolean
     bins: number[][]
   }>
+  failedFiles: string[]
+}
+
+export interface IInvestigationSpectrumEvidence {
+  evidenceId: string
+  evidenceType: string
+  scope: string
+  requestedBinCount: number
+  requestedFftSize: number
+  actualFftLength: number
+  frequencyResolutionHz: number
+  window: string
+  spectrumType: string
+  amplitudeUnit: string
+  signalPairs: Array<{
+    referenceSignalId: string
+    referenceDisplayName: string
+    targetSignalId: string
+    targetDisplayName: string
+    maximumFrequencyHz: number
+  }>
+  findings: Array<{
+    signalId: string
+    recordingRole: string
+    category: string
+    severity: string
+    label: string
+    detail: string | null
+  }>
+  limitations: string[]
+  provenance: IInvestigationCompatibilityEvidence['provenance']
+}
+
+export interface IFrequencySpectrumResponse {
+  requestedBinCount: number
+  selectedSignals: Array<{
+    signalId: string
+    recordingId: string
+    recordingFileName: string
+    displayName: string
+    durationSeconds: number
+    sampleRate: number
+    channelIndex: number
+    amplitudeUnit: string
+    isCalibrated: boolean
+    points: Array<{
+      frequencyHz: number
+      value: number
+    }>
+  }>
+  xAxis: {
+    unit: string
+    minimum: number
+    maximum: number
+    ticks: number[]
+  }
+  yAxis: {
+    unit: string
+    minimum: number
+    maximum: number
+    ticks: number[]
+  }
+  analysis: {
+    method: string
+    window: string
+    overlapPercent: number
+    fftLength: number
+    frequencyResolutionHz: number
+    averagingMode: string
+    spectrumType: string
+    amplitudeUnit: string
+    isCalibrated: boolean
+  }
   failedFiles: string[]
 }
 

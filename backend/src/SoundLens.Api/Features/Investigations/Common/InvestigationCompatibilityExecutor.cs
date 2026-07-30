@@ -12,6 +12,7 @@ public sealed class InvestigationCompatibilityExecutor(
     SignalAlignmentService alignmentService,
     RecordingComparisonIntegrityService integrityService,
     RecordingComparisonProvenanceService provenanceService,
+    InvestigationSpectrumEvidenceBuilder spectrumEvidenceBuilder,
     IInvestigationSessionStore investigationStore)
 {
     public async Task<InvestigationSession> ExecuteAsync(
@@ -80,6 +81,33 @@ public sealed class InvestigationCompatibilityExecutor(
                 }
             }
 
+            if (running.Plan!.Steps.Any(step =>
+                    step.CapabilityId == InvestigationPlanFactory.SpectrumCapabilityId))
+            {
+                running = StartSpectrum(running.Revision, planFingerprint, onActivity);
+                try
+                {
+                    var spectrum = await spectrumEvidenceBuilder.BuildAsync(running, ct);
+                    running = CompleteSpectrum(
+                        running.Revision,
+                        planFingerprint,
+                        spectrum,
+                        onActivity);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    running = SkipSpectrum(
+                        running.Revision,
+                        planFingerprint,
+                        SafeFailure(exception),
+                        onActivity);
+                }
+            }
+
             return FinishRun(running.Revision, planFingerprint);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -124,7 +152,8 @@ public sealed class InvestigationCompatibilityExecutor(
                 EvidenceReferences = [],
                 CompatibilityEvidence = null,
                 LevelDynamicsEvidence = null,
-                WaveformEvidence = null
+                WaveformEvidence = null,
+                SpectrumEvidence = null
             };
         });
 
@@ -594,6 +623,102 @@ public sealed class InvestigationCompatibilityExecutor(
             {
                 Steps = session.Steps
                     .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.WaveformCapabilityId)
+                        ? step with { Status = "skipped" }
+                        : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity],
+                Limitations = session.Limitations.Append(limitation)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray()
+            };
+        });
+
+    private InvestigationSession StartSpectrum(
+        long revision,
+        string planFingerprint,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Execute the approved frequency-domain step.",
+                "Computing aligned relative line spectra with the validated FFT method.",
+                "running",
+                [],
+                []);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.SpectrumCapabilityId)
+                        ? step with { Status = "running" }
+                        : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity]
+            };
+        });
+
+    private InvestigationSession CompleteSpectrum(
+        long revision,
+        string planFingerprint,
+        InvestigationSpectrumEvidence evidence,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Make frequency-domain evidence available for engineer review.",
+                "Completed deterministic aligned relative line spectra.",
+                "completed",
+                ["E-04"],
+                evidence.Limitations);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.SpectrumCapabilityId)
+                        ? step with { Status = "completed", EvidenceIds = ["E-04"] }
+                        : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity],
+                EvidenceReferences =
+                [
+                    .. session.EvidenceReferences,
+                    new InvestigationEvidenceReference(
+                        "E-04",
+                        InvestigationPlanFactory.SpectrumCapabilityId,
+                        "full_duration",
+                        evidence.Provenance.EvidenceFingerprint)
+                ],
+                Limitations = session.Limitations.Concat(evidence.Limitations)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray(),
+                SpectrumEvidence = evidence
+            };
+        });
+
+    private InvestigationSession SkipSpectrum(
+        long revision,
+        string planFingerprint,
+        string limitation,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Preserve completed evidence when optional analysis is unavailable.",
+                "Spectrum evidence was skipped with an explicit limitation.",
+                "skipped",
+                [],
+                [limitation]);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.SpectrumCapabilityId)
                         ? step with { Status = "skipped" }
                         : step)
                     .ToArray(),

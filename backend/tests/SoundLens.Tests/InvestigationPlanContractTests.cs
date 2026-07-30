@@ -99,6 +99,26 @@ public sealed class InvestigationPlanContractTests
     }
 
     [Fact]
+    public void Parser_AcceptsValidatedSpectrumSelectionInSafeOrder()
+    {
+        var result = OpenAiInvestigationPlanGenerator.Parse("""
+            {
+              "objective": "Compare tonal and harmonic content in the target with the reference.",
+              "stepTitle": "Check comparison integrity",
+              "stepPurpose": "Establish a safe evidence scope.",
+              "capabilityIds": ["spectrum", "comparison_integrity"],
+              "limitations": ["Relative spectra do not establish audibility."]
+            }
+            """);
+
+        var plan = InvestigationPlanFactory.Create(result);
+
+        Assert.Equal(
+            [InvestigationPlanFactory.CompatibilityCapabilityId, InvestigationPlanFactory.SpectrumCapabilityId],
+            plan.Steps.Select(step => step.CapabilityId));
+    }
+
+    [Fact]
     public void Parser_RejectsUnknownCapability()
     {
         Assert.Throws<InvalidDataException>(() => OpenAiInvestigationPlanGenerator.Parse("""

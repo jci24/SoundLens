@@ -35,6 +35,7 @@ const investigation = (status: string) => ({
   compatibilityEvidence: null,
   levelDynamicsEvidence: null,
   waveformEvidence: null,
+  spectrumEvidence: null,
 })
 
 const renderApp = (initialEntry = '/') => render(

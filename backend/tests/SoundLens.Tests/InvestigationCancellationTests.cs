@@ -1,6 +1,7 @@
 using SoundLens.Api.Features.Comparisons.Common;
 using SoundLens.Api.Features.Import.Common;
 using SoundLens.Api.Features.Investigations.Common;
+using SoundLens.Api.Features.Spectra.Common;
 using SoundLens.Api.Features.Waveforms.Common;
 
 namespace SoundLens.Tests;
@@ -46,13 +47,23 @@ public sealed class InvestigationCancellationTests
             [],
             null,
             null,
+            null,
             null));
+        var alignmentService = new SignalAlignmentService();
+        var provenanceService = new RecordingComparisonProvenanceService();
+        var spectrumBuilder = new InvestigationSpectrumEvidenceBuilder(
+            importedStore,
+            new UnreachableWaveformService(),
+            new SpectrumService(),
+            alignmentService,
+            provenanceService);
         var executor = new InvestigationCompatibilityExecutor(
             importedStore,
             new UnreachableWaveformService(),
-            new SignalAlignmentService(),
+            alignmentService,
             new RecordingComparisonIntegrityService(),
-            new RecordingComparisonProvenanceService(),
+            provenanceService,
+            spectrumBuilder,
             investigationStore);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

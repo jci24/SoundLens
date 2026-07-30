@@ -43,7 +43,8 @@ public sealed class UpdateInvestigationPlanHandler(IInvestigationSessionStore in
                 EvidenceReferences = [],
                 CompatibilityEvidence = null,
                 LevelDynamicsEvidence = null,
-                WaveformEvidence = null
+                WaveformEvidence = null,
+                SpectrumEvidence = null
             };
         });
 

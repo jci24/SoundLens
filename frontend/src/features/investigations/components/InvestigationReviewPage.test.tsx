@@ -1,17 +1,23 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getCurrentInvestigation, getInvestigationWaveform } from '../services/investigationSession'
+import {
+  getCurrentInvestigation,
+  getInvestigationSpectrum,
+  getInvestigationWaveform,
+} from '../services/investigationSession'
 import { createInvestigationFixture } from '../testFixtures'
 import type {
   IInvestigationCompatibilityEvidence,
   IInvestigationLevelDynamicsEvidence,
+  IInvestigationSpectrumEvidence,
   IInvestigationWaveformEvidence,
 } from '../types'
 import { InvestigationReviewPage } from './InvestigationReviewPage'
 
 vi.mock('../services/investigationSession', () => ({
   getCurrentInvestigation: vi.fn(),
+  getInvestigationSpectrum: vi.fn(),
   getInvestigationWaveform: vi.fn(),
 }))
 
@@ -128,6 +134,36 @@ const waveformEvidence: IInvestigationWaveformEvidence = {
   provenance: compatibilityEvidence.provenance,
 }
 
+const spectrumEvidence: IInvestigationSpectrumEvidence = {
+  evidenceId: 'E-04',
+  evidenceType: 'spectrum',
+  scope: 'full_duration',
+  requestedBinCount: 2049,
+  requestedFftSize: 4096,
+  actualFftLength: 4096,
+  frequencyResolutionHz: 11.71875,
+  window: 'Rectangular',
+  spectrumType: 'Relative amplitude',
+  amplitudeUnit: 'dB rel.',
+  signalPairs: [{
+    referenceSignalId: 'reference-channel-1',
+    referenceDisplayName: 'Channel 1',
+    targetSignalId: 'target-channel-1',
+    targetDisplayName: 'Channel 1',
+    maximumFrequencyHz: 24000,
+  }],
+  findings: [{
+    signalId: 'target-channel-1',
+    recordingRole: 'target',
+    category: 'spectral_peak',
+    severity: 'info',
+    label: 'Prominent spectral peak',
+    detail: 'A bounded detector found a prominent line.',
+  }],
+  limitations: ['Relative dB values are not calibrated physical SPL.'],
+  provenance: compatibilityEvidence.provenance,
+}
+
 describe('InvestigationReviewPage', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -226,6 +262,70 @@ describe('InvestigationReviewPage', () => {
     })).toBeInTheDocument()
     expect(getInvestigationWaveform).toHaveBeenCalledWith(waveformEvidence)
     fireEvent.click(screen.getByRole('button', { name: /waveform/i }))
+    expect(card).toHaveFocus()
+  })
+
+  it('restores backend spectrum points, discloses methods, and focuses E-04 citations', async () => {
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(createInvestigationFixture({
+      status: 'completed',
+      compatibilityEvidence,
+      spectrumEvidence,
+    }))
+    vi.mocked(getInvestigationSpectrum).mockResolvedValue({
+      requestedBinCount: 2049,
+      failedFiles: [],
+      xAxis: { unit: 'Hz', minimum: 0, maximum: 24000, ticks: [0, 1000, 10000] },
+      yAxis: { unit: 'dB rel.', minimum: -120, maximum: 0, ticks: [0, -40, -80, -120] },
+      analysis: {
+        method: 'Line spectrum',
+        window: 'Rectangular',
+        overlapPercent: 0,
+        fftLength: 4096,
+        frequencyResolutionHz: 11.71875,
+        averagingMode: 'Mean amplitude',
+        spectrumType: 'Relative amplitude',
+        amplitudeUnit: 'dB rel.',
+        isCalibrated: false,
+      },
+      selectedSignals: [
+        {
+          signalId: 'reference-channel-1',
+          recordingId: 'reference-id',
+          recordingFileName: 'reference.wav',
+          displayName: 'Channel 1',
+          durationSeconds: 1,
+          sampleRate: 48000,
+          channelIndex: 0,
+          amplitudeUnit: 'dB rel.',
+          isCalibrated: false,
+          points: [{ frequencyHz: 10, value: -20 }, { frequencyHz: 1000, value: -5 }],
+        },
+        {
+          signalId: 'target-channel-1',
+          recordingId: 'target-id',
+          recordingFileName: 'target.wav',
+          displayName: 'Channel 1',
+          durationSeconds: 1,
+          sampleRate: 48000,
+          channelIndex: 0,
+          amplitudeUnit: 'dB rel.',
+          isCalibrated: false,
+          points: [{ frequencyHz: 10, value: -25 }, { frequencyHz: 1000, value: -4 }],
+        },
+      ],
+    })
+
+    render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
+
+    const card = await screen.findByRole('article', {
+      name: 'How do the aligned relative spectra compare?',
+    })
+    expect(await screen.findByRole('img', {
+      name: /reference and target relative spectra/i,
+    })).toBeInTheDocument()
+    expect(screen.getByText(/prominent spectral peak/i)).toBeInTheDocument()
+    expect(screen.getByText(/do not establish audibility or cause/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /spectrum/i }))
     expect(card).toHaveFocus()
   })
 
