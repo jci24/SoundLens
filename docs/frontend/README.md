@@ -69,6 +69,7 @@ The investigation components own the four visible states. `importFiles.ts` is re
 - Never expose or imitate hidden reasoning. Do not label deterministic DSP execution as AI thinking.
 - Keep the selected validated-capability count explicit without adding fictional steps.
 - Render level/dynamics values exactly as returned by the backend, including normalized-FS, ratio, sample-count units, scope, methods, and limitations.
+- Restore waveform arrays from the backend using the approved `E-03` descriptor. The investigation-native SVG maps returned min/max bins to display coordinates but never computes or modifies DSP bins.
 
 ## Commands
 

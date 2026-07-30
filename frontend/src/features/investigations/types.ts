@@ -41,6 +41,7 @@ export interface IInvestigationSession {
   limitations: string[]
   compatibilityEvidence: IInvestigationCompatibilityEvidence | null
   levelDynamicsEvidence: IInvestigationLevelDynamicsEvidence | null
+  waveformEvidence: IInvestigationWaveformEvidence | null
 }
 
 export interface IInvestigationPlan {
@@ -165,6 +166,42 @@ export interface IInvestigationLevelDynamicsEvidence {
   }>
   limitations: string[]
   provenance: IInvestigationCompatibilityEvidence['provenance']
+}
+
+export interface IInvestigationWaveformEvidence {
+  evidenceId: string
+  evidenceType: string
+  scope: string
+  binCount: number
+  amplitudeUnit: string
+  methodId: string
+  methodVersion: string
+  signalPairs: Array<{
+    referenceSignalId: string
+    referenceDisplayName: string
+    targetSignalId: string
+    targetDisplayName: string
+    durationSeconds: number
+  }>
+  limitations: string[]
+  provenance: IInvestigationCompatibilityEvidence['provenance']
+}
+
+export interface ITimeWaveformResponse {
+  requestedBinCount: number
+  selectedSignals: Array<{
+    signalId: string
+    recordingId: string
+    recordingFileName: string
+    displayName: string
+    durationSeconds: number
+    sampleRate: number
+    channelIndex: number
+    amplitudeUnit: string
+    isCalibrated: boolean
+    bins: number[][]
+  }>
+  failedFiles: string[]
 }
 
 export interface IInvestigationRunEnvelope {

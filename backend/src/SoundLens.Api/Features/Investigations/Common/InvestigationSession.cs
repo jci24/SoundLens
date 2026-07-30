@@ -112,6 +112,25 @@ public sealed record InvestigationMetricMethod(
     string MethodVersion,
     string Definition);
 
+public sealed record InvestigationWaveformEvidence(
+    string EvidenceId,
+    string EvidenceType,
+    string Scope,
+    int BinCount,
+    string AmplitudeUnit,
+    string MethodId,
+    string MethodVersion,
+    IReadOnlyList<InvestigationWaveformSignalPair> SignalPairs,
+    IReadOnlyList<string> Limitations,
+    InvestigationProvenanceSnapshot Provenance);
+
+public sealed record InvestigationWaveformSignalPair(
+    string ReferenceSignalId,
+    string ReferenceDisplayName,
+    string TargetSignalId,
+    string TargetDisplayName,
+    double DurationSeconds);
+
 public sealed record RecordingPairSnapshot(
     string ReferenceRecordingId,
     string ReferenceFileName,
@@ -153,7 +172,8 @@ public sealed record InvestigationSession(
     IReadOnlyList<InvestigationEvidenceReference> EvidenceReferences,
     IReadOnlyList<string> Limitations,
     InvestigationCompatibilityEvidence? CompatibilityEvidence,
-    InvestigationLevelDynamicsEvidence? LevelDynamicsEvidence);
+    InvestigationLevelDynamicsEvidence? LevelDynamicsEvidence,
+    InvestigationWaveformEvidence? WaveformEvidence);
 
 public static class InvestigationStatuses
 {

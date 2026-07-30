@@ -178,6 +178,15 @@ const InvestigationPlanPage = () => {
             />
             <span><strong>Level and dynamics</strong><small>Peak, RMS, crest factor, and clipping</small></span>
           </label>
+          <label>
+            <input
+              checked={investigation.plan.steps.some((step) => step.capabilityId === 'waveform')}
+              disabled={status === 'adjusting'}
+              onChange={(event) => void toggleCapability('waveform', event.target.checked)}
+              type="checkbox"
+            />
+            <span><strong>Waveform</strong><small>Aligned full-duration min/max envelopes</small></span>
+          </label>
         </fieldset>
         <ol>
           {investigation.plan.steps.map((step, index) => (

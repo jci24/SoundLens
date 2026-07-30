@@ -1,0 +1,117 @@
+.investigation-waveform {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+
+  > section {
+    overflow: hidden;
+    border: 1px solid var(--sl-hairline);
+    border-radius: var(--sl-radius-md);
+    background: var(--sl-surface);
+  }
+
+  > section > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--sl-hairline);
+    font-size: var(--font-xs);
+  }
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0.65rem 0.8rem 0;
+    color: var(--sl-text-muted);
+    font-size: var(--font-xs);
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+  }
+
+  &__swatch {
+    width: 0.8rem;
+    height: 0.28rem;
+    border-radius: 999px;
+
+    &--reference {
+      background: var(--sl-analysis);
+    }
+
+    &--target {
+      background: var(--sl-warning);
+    }
+  }
+
+  &__chart {
+    display: block;
+    width: 100%;
+    min-height: 12rem;
+    color: var(--sl-text-muted);
+
+    &:focus-visible {
+      outline: 2px solid var(--sl-analysis);
+      outline-offset: -3px;
+    }
+
+    text {
+      fill: currentColor;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+  }
+
+  &__axis {
+    stroke: var(--sl-hairline);
+    stroke-width: 1;
+  }
+
+  &__envelope {
+    stroke-width: 1.25;
+
+    &--reference {
+      fill: color-mix(in srgb, var(--sl-analysis) 18%, transparent);
+      stroke: var(--sl-analysis);
+    }
+
+    &--target {
+      fill: color-mix(in srgb, var(--sl-warning) 14%, transparent);
+      stroke: var(--sl-warning);
+    }
+  }
+
+  &__state {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 8rem;
+    padding: 1rem;
+    color: var(--sl-text-muted);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__spinner {
+    animation: investigation-waveform-spin 900ms linear infinite;
+  }
+}
+
+@keyframes investigation-waveform-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .investigation-waveform__spinner {
+    animation: none;
+  }
+}

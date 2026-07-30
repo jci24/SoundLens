@@ -5,12 +5,13 @@ namespace SoundLens.Api.Features.Investigations.Common;
 
 public static class InvestigationPlanFactory
 {
-    public const string Version = "investigation-plan-v2";
+    public const string Version = "investigation-plan-v3";
     public const string CompatibilityCapabilityId = "comparison_integrity";
     public const string LevelDynamicsCapabilityId = "level_dynamics";
+    public const string WaveformCapabilityId = "waveform";
     public const string CapabilityId = CompatibilityCapabilityId;
     public static readonly IReadOnlyList<string> AllowedCapabilityIds =
-        [CompatibilityCapabilityId, LevelDynamicsCapabilityId];
+        [CompatibilityCapabilityId, LevelDynamicsCapabilityId, WaveformCapabilityId];
 
     public static InvestigationPlan Create(GeneratedInvestigationPlan generated)
     {
@@ -63,7 +64,7 @@ public static class InvestigationPlanFactory
         var fingerprint = $"sha256:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)))}";
 
         return new InvestigationPlan(
-            $"plan_v2_{fingerprint[7..31]}",
+            $"plan_v3_{fingerprint[7..31]}",
             Version,
             fingerprint,
             objective,
@@ -97,6 +98,17 @@ public static class InvestigationPlanFactory
                 "Level and dynamics",
                 ["aligned_signals", "peak_amplitude", "rms_amplitude", "crest_factor", "clipping_samples", "provenance"],
                 ["Level and dynamics measurements and limitations are available for engineer review."],
+                "bounded",
+                RequiresApproval: true),
+            WaveformCapabilityId => new(
+                $"step-{order}",
+                order,
+                "Inspect time-domain evidence",
+                "Render backend-computed reference and target min/max waveform envelopes over the full duration.",
+                WaveformCapabilityId,
+                "Waveform",
+                ["aligned_signals", "normalized_amplitude", "time_scope", "waveform_envelope", "provenance"],
+                ["Backend-computed waveform evidence and limitations are available for engineer review."],
                 "bounded",
                 RequiresApproval: true),
             _ => throw new InvestigationStateException("The plan contains an unavailable capability.")

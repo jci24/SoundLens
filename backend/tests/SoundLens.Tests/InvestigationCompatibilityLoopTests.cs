@@ -8,6 +8,7 @@ using SoundLens.Api.Features.Import.Common;
 using SoundLens.Api.Features.Investigations.Commands;
 using SoundLens.Api.Features.Investigations.Common;
 using SoundLens.Api.Features.Investigations.Endpoints;
+using SoundLens.Api.Features.Waveforms.Common;
 
 namespace SoundLens.Tests;
 
@@ -172,6 +173,82 @@ public sealed class InvestigationCompatibilityLoopTests
             Assert.Equal("compare_a_minus_compare_b", result.LevelDynamicsEvidence.DifferenceConvention);
             Assert.Equal(4, result.LevelDynamicsEvidence.AggregateMetrics.Count);
             Assert.Equal("completed", result.Steps[1].Status);
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
+    [Fact]
+    public async Task EngineerSelectedWaveform_ProducesDescriptorAndRestorableBackendBins()
+    {
+        await using var factory = CreateFactory(new FixedPlanGenerator());
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(16, 16);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var planned = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+            var adjusted = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new
+                {
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint,
+                    capabilityIds = new[] { "comparison_integrity", "waveform" }
+                },
+                HttpMethod.Put);
+            var approved = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/approve",
+                new
+                {
+                    revision = adjusted.Revision,
+                    planFingerprint = adjusted.Plan!.Fingerprint
+                });
+            var runResponse = await client.PostAsJsonAsync(
+                "/api/investigations/current/run",
+                new
+                {
+                    revision = approved.Revision,
+                    planFingerprint = approved.Plan!.Fingerprint
+                });
+            runResponse.EnsureSuccessStatusCode();
+            var result = ReadEnvelopes(await runResponse.Content.ReadAsStringAsync())
+                .Single(envelope => envelope.EventType == "result").Investigation!;
+
+            Assert.Equal(["E-01", "E-03"], result.EvidenceReferences.Select(item => item.EvidenceId));
+            var waveformEvidence = Assert.IsType<InvestigationWaveformEvidence>(result.WaveformEvidence);
+            Assert.Equal(WaveformOptions.DefaultBinCount, waveformEvidence.BinCount);
+            var pair = Assert.Single(waveformEvidence.SignalPairs);
+            Assert.DoesNotContain(
+                result.WaveformEvidence.GetType().GetProperties(),
+                property => property.Name.Contains("Bins", StringComparison.Ordinal));
+
+            var waveformResponse = await client.PostAsJsonAsync(
+                "/api/waveforms/time",
+                new
+                {
+                    binCount = waveformEvidence.BinCount,
+                    signalIds = new[] { pair.ReferenceSignalId, pair.TargetSignalId }
+                });
+            waveformResponse.EnsureSuccessStatusCode();
+            var denseEvidence = (await waveformResponse.Content.ReadFromJsonAsync<TimeWaveformResponse>())!;
+
+            Assert.Equal(WaveformOptions.DefaultBinCount, denseEvidence.RequestedBinCount);
+            Assert.Equal(
+                [pair.ReferenceSignalId, pair.TargetSignalId],
+                denseEvidence.SelectedSignals.Select(signal => signal.SignalId));
+            Assert.All(denseEvidence.SelectedSignals, signal => Assert.NotEmpty(signal.Bins));
+            Assert.Equal("completed", result.Steps.Single(step =>
+                step.StepId == result.Plan!.Steps.Single(planStep =>
+                    planStep.CapabilityId == InvestigationPlanFactory.WaveformCapabilityId).StepId).Status);
         }
         finally
         {

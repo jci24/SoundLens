@@ -41,8 +41,8 @@ public sealed class UpdateInvestigationPlan
             RuleFor(command => command.PlanFingerprint).NotEmpty().MaximumLength(80);
             RuleFor(command => command.CapabilityIds)
                 .NotNull()
-                .Must(ids => ids.Count is >= 1 and <= 2)
-                .WithMessage("Select one or two validated capabilities.")
+                .Must(ids => ids.Count >= 1 && ids.Count <= InvestigationPlanFactory.AllowedCapabilityIds.Count)
+                .WithMessage("Select only validated capabilities.")
                 .Must(ids => ids.Distinct(StringComparer.Ordinal).Count() == ids.Count)
                 .WithMessage("Each capability may be selected only once.");
             RuleForEach(command => command.CapabilityIds)
