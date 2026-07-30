@@ -186,7 +186,8 @@ public sealed class InvestigationCompatibilityExecutor(
                 LevelDynamicsEvidence = null,
                 WaveformEvidence = null,
                 SpectrumEvidence = null,
-                GroundedFindings = null
+                GroundedFindings = null,
+                Review = null
             };
         });
 

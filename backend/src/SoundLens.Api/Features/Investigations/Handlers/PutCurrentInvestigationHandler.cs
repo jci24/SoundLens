@@ -65,7 +65,8 @@ public sealed class PutCurrentInvestigationHandler(
             LevelDynamicsEvidence: null,
             WaveformEvidence: null,
             SpectrumEvidence: null,
-            GroundedFindings: null);
+            GroundedFindings: null,
+            Review: null);
 
         return Task.FromResult(investigationStore.Replace(session));
     }

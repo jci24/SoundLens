@@ -45,7 +45,8 @@ public sealed class UpdateInvestigationPlanHandler(IInvestigationSessionStore in
                 LevelDynamicsEvidence = null,
                 WaveformEvidence = null,
                 SpectrumEvidence = null,
-                GroundedFindings = null
+                GroundedFindings = null,
+                Review = null
             };
         });
 

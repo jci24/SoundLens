@@ -173,6 +173,10 @@ public sealed record InvestigationFindingStatement(
     string Text,
     IReadOnlyList<string> EvidenceIds);
 
+public sealed record InvestigationReview(
+    string Verdict,
+    string? ReviewerNote);
+
 public sealed record RecordingPairSnapshot(
     string ReferenceRecordingId,
     string ReferenceFileName,
@@ -217,7 +221,21 @@ public sealed record InvestigationSession(
     InvestigationLevelDynamicsEvidence? LevelDynamicsEvidence,
     InvestigationWaveformEvidence? WaveformEvidence,
     InvestigationSpectrumEvidence? SpectrumEvidence,
-    InvestigationGroundedFindings? GroundedFindings);
+    InvestigationGroundedFindings? GroundedFindings,
+    InvestigationReview? Review);
+
+public static class InvestigationVerdicts
+{
+    public const string Accept = "accept";
+    public const string NeedsInvestigation = "needs_investigation";
+    public const string Reject = "reject";
+    public const string NoDecision = "no_decision";
+
+    public static IReadOnlySet<string> Allowed { get; } =
+        new HashSet<string>(
+            [Accept, NeedsInvestigation, Reject, NoDecision],
+            StringComparer.Ordinal);
+}
 
 public static class InvestigationStatuses
 {
