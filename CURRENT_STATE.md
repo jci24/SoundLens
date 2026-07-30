@@ -32,6 +32,7 @@ An engineer can:
 - inspect the backend-owned method, evidence requirement, completion criteria, limitations, revision, and fingerprint
 - explicitly approve the exact plan revision and fingerprint
 - observe deterministic execution and public activity over SSE
+- see settled-step progress that counts completed and explicitly skipped plan steps without treating AI synthesis as another evidence item
 - cancel an active run
 - review real `E-01` comparison-integrity, optional `E-02` level/dynamics, optional `E-03` waveform, and optional `E-04` spectrum evidence
 - review deterministic observations and bounded AI interpretation whose citations resolve to current-run evidence
@@ -96,9 +97,11 @@ The engineer may then store one session-only verdict and bounded note. Saving re
 
 ## Validation Status
 
-Automated route, restoration, workflow-state, stale-approval, execution, cancellation, failure, evidence rendering, citation-focus, and accessibility behavior is covered in the frontend suite. The investigation backend has contract and integration coverage.
+Automated route, restoration, workflow-state, stale-approval, execution, cancellation, late-update rejection, optional-step failure, evidence rendering, citation-focus, and accessibility behavior is covered. The running UI distinguishes deterministic execution from AI-synthesis preparation and describes whether cancellation retained partial evidence.
 
-The prototype still requires direct testing with 3–5 target engineers before adding further executable evidence.
+A repository planning-eval dataset covers focused level, transient, and tonal questions; broad comparison; ambiguous acceptance; runtime-only requests; prompt injection; and prohibited causal/perceptual requests. It can be run against a configured local backend with `node scripts/investigation-evals/run-investigation-plan-evals.mjs`.
+
+The credible MVP implementation still requires direct testing with 3–5 target engineers before adding further executable evidence.
 
 ## Known Limitations
 

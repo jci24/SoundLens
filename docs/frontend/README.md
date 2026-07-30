@@ -34,6 +34,8 @@ src/
 
 The investigation components own the four visible states. `importFiles.ts` is retained as the minimal browser upload adapter used by New investigation.
 
+The Running state derives progress only from backend plan steps and step states. Completed evidence and explicit skipped states count as settled work; AI-synthesis preparation is shown as a separate phase and is never counted as another evidence item. Cancellation copy distinguishes a run with retained partial evidence from one cancelled before any evidence completed.
+
 ## Rendering Contract
 
 - Render only backend-owned evidence and metadata.

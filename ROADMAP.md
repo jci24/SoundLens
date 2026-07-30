@@ -4,7 +4,7 @@ Last updated: 2026-07-30
 
 ## Current Milestone: Complete the Credible MVP
 
-Status: investigation loop and report package shipped; hardening remains.
+Status: implementation complete; target-engineer validation is the active gate.
 
 Shipped:
 
@@ -18,6 +18,8 @@ Shipped:
 - deterministic observations and evidence-linked grounded AI synthesis with fail-closed fallback
 - session-scoped engineer verdict plus backend-reconstructed Markdown and PDF export
 - retirement of the competing legacy frontend
+- accurate multi-step progress, skipped-step and partial-evidence handling
+- bounded planning evals for focused, broad, ambiguous, runtime-only, and adversarial questions
 
 Validation gate:
 
@@ -26,9 +28,12 @@ Validation gate:
 - capture consequences, trust concerns, deployment constraints, security/procurement constraints, and trial intent
 - decide whether the workflow and wedge deserve continued investment
 
-## Remaining Credible-MVP Work
+## Next Gate: Credible-MVP Validation
 
-- multi-step progress, partial-evidence, responsive, evaluation, and documentation hardening
+- conduct 3–5 observed sessions with embedded-DSP or audio-ML verification engineers
+- use non-sensitive reference/target WAVs from a recent real task
+- record time-to-plan approval, plan edits, evidence trust concerns, verdict confidence, and report usefulness
+- make the next investment only from repeated workflow evidence
 
 ## Later Workflow Candidates
 

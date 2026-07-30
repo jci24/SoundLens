@@ -517,9 +517,75 @@ public sealed class InvestigationCompatibilityLoopTests
         }
     }
 
+    [Fact]
+    public async Task OptionalSpectrumFailure_PreservesCompletedEvidenceAndMarksStepSkipped()
+    {
+        await using var factory = CreateFactory(
+            new FixedPlanGenerator(),
+            configure: services =>
+            {
+                services.RemoveAll<ISpectrumService>();
+                services.AddSingleton<ISpectrumService, FailingSpectrumService>();
+            });
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(8192, 8192, 4096);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var planned = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+            var adjusted = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new
+                {
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint,
+                    capabilityIds = new[] { "comparison_integrity", "spectrum" }
+                },
+                HttpMethod.Put);
+            var approved = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/approve",
+                new
+                {
+                    revision = adjusted.Revision,
+                    planFingerprint = adjusted.Plan!.Fingerprint
+                });
+            var runResponse = await client.PostAsJsonAsync(
+                "/api/investigations/current/run",
+                new
+                {
+                    revision = approved.Revision,
+                    planFingerprint = approved.Plan!.Fingerprint
+                });
+            runResponse.EnsureSuccessStatusCode();
+            var result = ReadEnvelopes(await runResponse.Content.ReadAsStringAsync())
+                .Single(envelope => envelope.EventType == "result").Investigation!;
+
+            Assert.Equal(InvestigationStatuses.AwaitingApproval, result.Status);
+            Assert.Equal("E-01", Assert.Single(result.EvidenceReferences).EvidenceId);
+            Assert.Null(result.SpectrumEvidence);
+            Assert.Equal("skipped", result.Steps.Single(step =>
+                step.StepId == result.Plan!.Steps.Single(planStep =>
+                    planStep.CapabilityId == InvestigationPlanFactory.SpectrumCapabilityId).StepId).Status);
+            Assert.Contains(result.Limitations, limitation =>
+                limitation.Contains("could not be produced safely", StringComparison.Ordinal));
+            Assert.NotEmpty(result.GroundedFindings!.Observed);
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(
         IInvestigationPlanGenerator generator,
-        IInvestigationSynthesisService? synthesisService = null) =>
+        IInvestigationSynthesisService? synthesisService = null,
+        Action<IServiceCollection>? configure = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.ConfigureServices(services =>
@@ -528,6 +594,7 @@ public sealed class InvestigationCompatibilityLoopTests
                 services.AddSingleton(generator);
                 services.RemoveAll<IInvestigationSynthesisService>();
                 services.AddSingleton(synthesisService ?? new FixedSynthesisService());
+                configure?.Invoke(services);
             });
         });
 
@@ -679,5 +746,18 @@ public sealed class InvestigationCompatibilityLoopTests
             IReadOnlyList<InvestigationFindingStatement> observations,
             CancellationToken ct) =>
             throw new InvalidDataException("The synthesis cited evidence outside the current run.");
+    }
+
+    private sealed class FailingSpectrumService : ISpectrumService
+    {
+        public FrequencySpectrumResponse BuildFrequencySpectra(
+            IReadOnlyList<ImportedFileSummary> files,
+            int requestedBinCount,
+            int? explicitFftSize,
+            IReadOnlyList<string>? selectedSignalIds,
+            double? startTimeSeconds,
+            double? endTimeSeconds,
+            CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Test-only optional spectrum failure.");
     }
 }

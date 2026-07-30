@@ -74,6 +74,7 @@ The active product domain is one temporary audio-verification investigation.
 5. Every displayed measurement must resolve to current backend evidence.
 6. Calibration limitations remain explicit; digital values are not physical SPL.
 7. AI cannot assign acceptance or convert free-text criteria into automatic pass/fail.
+8. A cancellation or other session revision change invalidates late executor updates, so stale work cannot overwrite the current session.
 
 ## Deferred Domain
 
