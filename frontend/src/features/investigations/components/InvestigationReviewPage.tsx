@@ -101,6 +101,7 @@ const InvestigationReviewPage = () => {
   const dynamics = investigation.levelDynamicsEvidence
   const waveform = investigation.waveformEvidence
   const spectrum = investigation.spectrumEvidence
+  const findings = investigation.groundedFindings
   const evidenceCount = 1 + Number(Boolean(dynamics)) + Number(Boolean(waveform)) + Number(Boolean(spectrum))
   return (
     <main className="investigation-results">
@@ -403,66 +404,94 @@ const InvestigationReviewPage = () => {
             </article>
           )}
 
-          <section aria-labelledby="not-produced-heading" className="investigation-results__not-produced">
-            <FileSearch aria-hidden="true" size={18} />
-            <div>
-              <h3 id="not-produced-heading">Not produced in this run</h3>
-              <p>These capabilities were not included in the approved run or did not produce evidence.</p>
-              <ul>
-                {!dynamics && <li>Level and dynamics evidence</li>}
-                {!waveform && <li>Time-domain waveform evidence</li>}
-                {!spectrum && <li>Frequency-domain spectrum evidence</li>}
-                <li>Grounded AI interpretation</li>
-              </ul>
-            </div>
-          </section>
+          {(!dynamics || !waveform || !spectrum || !findings) && (
+            <section aria-labelledby="not-produced-heading" className="investigation-results__not-produced">
+              <FileSearch aria-hidden="true" size={18} />
+              <div>
+                <h3 id="not-produced-heading">Not produced in this run</h3>
+                <p>These capabilities were not included in the approved run or did not produce evidence.</p>
+                <ul>
+                  {!dynamics && <li>Level and dynamics evidence</li>}
+                  {!waveform && <li>Time-domain waveform evidence</li>}
+                  {!spectrum && <li>Frequency-domain spectrum evidence</li>}
+                  {!findings && <li>Grounded AI interpretation</li>}
+                </ul>
+              </div>
+            </section>
+          )}
         </section>
 
         <aside aria-label="Findings and review" className="investigation-results__findings">
           <section>
             <p className="investigation-results__eyebrow">Observed</p>
-            <h2>Compatibility checks</h2>
+            <h2>Measured findings</h2>
             <ul className="investigation-results__observations">
-              {evidence.checks.map((check) => (
-                <li key={check.code}>
-                  <p>{check.detail}</p>
-                  <button onClick={() => focusEvidence('E-01')} type="button"><span className="sl-data">E-01</span></button>
+              {(findings?.observed ?? evidence.checks.map((check) => ({
+                text: check.detail,
+                evidenceIds: ['E-01'],
+              }))).map((finding, index) => (
+                <li key={`${finding.text}-${index}`}>
+                  <p>{finding.text}</p>
+                  <div>
+                    {finding.evidenceIds.map((evidenceId) => (
+                      <button key={evidenceId} onClick={() => focusEvidence(evidenceId)} type="button">
+                        <span className="sl-data">{evidenceId}</span>
+                      </button>
+                    ))}
+                  </div>
                 </li>
               ))}
-              {dynamics?.aggregateMetrics.map((metric) => (
-                <li key={metric.metricKey}>
-                  <p>{metricLabels[metric.metricKey] ?? metric.metricKey}: mean reference − target is {formatMetric(metric.meanDifference, metric.unit)}.</p>
-                  <button onClick={() => focusEvidence('E-02')} type="button"><span className="sl-data">E-02</span></button>
-                </li>
-              ))}
-              {waveform && (
-                <li>
-                  <p>{waveform.signalPairs.length} aligned signal pair{waveform.signalPairs.length === 1 ? '' : 's'} has backend-computed full-duration waveform envelope evidence.</p>
-                  <button onClick={() => focusEvidence('E-03')} type="button"><span className="sl-data">E-03</span></button>
-                </li>
-              )}
-              {spectrum && (
-                <li>
-                  <p>{spectrum.signalPairs.length} aligned signal pair{spectrum.signalPairs.length === 1 ? '' : 's'} has backend-computed relative spectrum evidence using an actual FFT length of {spectrum.actualFftLength}.</p>
-                  <button onClick={() => focusEvidence('E-04')} type="button"><span className="sl-data">E-04</span></button>
-                </li>
-              )}
             </ul>
           </section>
 
           <section>
             <p className="investigation-results__eyebrow">Interpretation</p>
-            <h2>Not generated</h2>
-            <p>Grounded AI interpretation is not available in this MVP slice. No audibility, cause, or pass/fail conclusion has been inferred.</p>
+            <h2>{findings?.synthesisStatus === 'available' ? 'AI synthesis' : 'Not generated'}</h2>
+            {findings?.synthesisStatus === 'available' ? (
+              <ul className="investigation-results__observations">
+                {findings.interpretation.map((finding, index) => (
+                  <li key={`${finding.text}-${index}`}>
+                    <p>{finding.text}</p>
+                    <div>
+                      {finding.evidenceIds.map((evidenceId) => (
+                        <button key={evidenceId} onClick={() => focusEvidence(evidenceId)} type="button">
+                          <span className="sl-data">{evidenceId}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{findings?.limitations[0] ?? 'Grounded AI interpretation is not available. No audibility, cause, or pass/fail conclusion has been inferred.'}</p>
+            )}
           </section>
 
           <section>
             <p className="investigation-results__eyebrow">Next actions</p>
             <h2>Engineer review</h2>
+            <ul className="investigation-results__observations">
+              {(findings?.nextActions ?? []).map((finding, index) => (
+                <li key={`${finding.text}-${index}`}>
+                  <p>{finding.text}</p>
+                  <div>
+                    {finding.evidenceIds.map((evidenceId) => (
+                      <button key={evidenceId} onClick={() => focusEvidence(evidenceId)} type="button">
+                        <span className="sl-data">{evidenceId}</span>
+                      </button>
+                    ))}
+                  </div>
+                </li>
+              ))}
+              {!findings && <li>Review every evidence item and limitation before deciding.</li>}
+            </ul>
+          </section>
+
+          <section>
+            <p className="investigation-results__eyebrow">Limitations</p>
+            <h2>Boundaries</h2>
             <ul>
-              <li>Review every compatibility limitation.</li>
-              <li>Decide whether more evidence is required.</li>
-              <li>Use human listening where perceptual impact matters.</li>
+              {investigation.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}
             </ul>
           </section>
 

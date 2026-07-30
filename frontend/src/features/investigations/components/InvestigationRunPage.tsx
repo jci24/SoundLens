@@ -21,7 +21,7 @@ const InvestigationRunPage = () => {
         const current = await getCurrentInvestigation()
         if (!active) return
         if (!current?.plan) throw new Error('No approved investigation plan is available.')
-        if (current.status === 'completed') {
+        if (current.status === 'awaiting_approval' || current.status === 'completed') {
           navigate('/investigations/current/review', { replace: true })
           return
         }
@@ -40,7 +40,7 @@ const InvestigationRunPage = () => {
           },
           controller.current.signal
         )
-        if (active && completed.status === 'completed') {
+        if (active && (completed.status === 'awaiting_approval' || completed.status === 'completed')) {
           navigate('/investigations/current/review', { replace: true })
         }
       } catch (caughtError) {

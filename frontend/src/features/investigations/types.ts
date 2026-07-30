@@ -43,6 +43,7 @@ export interface IInvestigationSession {
   levelDynamicsEvidence: IInvestigationLevelDynamicsEvidence | null
   waveformEvidence: IInvestigationWaveformEvidence | null
   spectrumEvidence: IInvestigationSpectrumEvidence | null
+  groundedFindings: IInvestigationGroundedFindings | null
 }
 
 export interface IInvestigationPlan {
@@ -233,6 +234,19 @@ export interface IInvestigationSpectrumEvidence {
   }>
   limitations: string[]
   provenance: IInvestigationCompatibilityEvidence['provenance']
+}
+
+export interface IInvestigationFindingStatement {
+  text: string
+  evidenceIds: string[]
+}
+
+export interface IInvestigationGroundedFindings {
+  synthesisStatus: 'available' | 'unavailable'
+  observed: IInvestigationFindingStatement[]
+  interpretation: IInvestigationFindingStatement[]
+  nextActions: IInvestigationFindingStatement[]
+  limitations: string[]
 }
 
 export interface IFrequencySpectrumResponse {

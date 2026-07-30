@@ -34,15 +34,16 @@ An engineer can:
 - observe deterministic execution and public activity over SSE
 - cancel an active run
 - review real `E-01` comparison-integrity, optional `E-02` level/dynamics, optional `E-03` waveform, and optional `E-04` spectrum evidence
+- review deterministic observations and bounded AI interpretation whose citations resolve to current-run evidence
 - navigate to current evidence from evidence citations
 
 The Results workspace has three responsive regions:
 
 - left: question, recording identities, executed scope, and evidence index
 - centre: backend-computed evidence cards
-- right: deterministic observations, limitations, next actions, and activity
+- right: deterministic observations, evidence-linked AI interpretation, limitations, next actions, and activity
 
-Capabilities not produced in the current run are described as absent. The UI does not show disabled fictional charts, metrics, AI findings, verdicts, or exports.
+Capabilities not produced in the current run are described as absent. The UI does not show disabled fictional charts, metrics, verdicts, or exports.
 
 ## Backend Session Model
 
@@ -55,7 +56,7 @@ The backend owns one in-memory `InvestigationSession` with:
 - validated plan and fingerprint
 - approval state
 - step states and public activity
-- evidence references, limitations, and compatibility snapshot
+- evidence references, limitations, compact evidence descriptors, and grounded findings
 
 Replacing imported recordings invalidates an investigation that references them. Restarting the backend clears imported files and the investigation.
 
@@ -78,10 +79,12 @@ Completion means that evidence is available for review. It does not mean the tar
 
 `spectrum` is optional and produces `E-04`. The backend requests a 4,096-sample rectangular-window FFT and 2,049 one-sided relative-dB lines, records the actual FFT length and resolution, and explicitly limits shorter signals. The session stores aligned signal references, method metadata, bounded detector findings, limitations, and provenance—not dense points. The Results view restores points from the existing spectrum endpoint and renders a logarithmic-frequency overlay without audibility, physical-SPL, or causal claims.
 
+After deterministic execution, the backend creates observed statements directly from current evidence. A dedicated model receives only the question, compact observations, method disclosures, evidence IDs, and limitations. It selects from a closed set of qualitative interpretation and next-action types with current-run citations; the backend renders the approved prose. Unknown types or citations invalidate the whole synthesis, making invented measurements, causal or perceptual conclusions, SPL or compliance claims, pass/fail language, and verdicts structurally unavailable. Invalid or unavailable synthesis falls back to deterministic observations, a deterministic review action, and an explicit limitation. A successful run stops at `awaiting_approval`.
+
 ## Safety Boundary
 
 - Raw audio is not sent to the plan model.
-- AI receives only the question, bounded context, and backend-resolved metadata.
+- Planning AI receives only the question, bounded context, and backend-resolved metadata. Synthesis AI receives compact structured evidence, methods, and limitations.
 - Capability policy, plan validation, fingerprints, approval, execution, measurements, and evidence IDs remain backend-owned.
 - Stale approval and execution requests fail closed.
 - Activity contains public intent, action, state, evidence IDs, and limitations; it excludes hidden reasoning.
@@ -96,8 +99,6 @@ The prototype still requires direct testing with 3–5 target engineers before a
 ## Known Limitations
 
 - No persistent investigations or history
-- No waveform or spectrum evidence in this workflow
-- No grounded AI interpretation after execution
 - No ROI follow-up
 - No engineer verdict persistence
 - No investigation report export

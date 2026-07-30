@@ -57,8 +57,15 @@ public sealed class InvestigationCompatibilityLoopTests
             var envelopes = ReadEnvelopes(await runResponse.Content.ReadAsStringAsync());
             var result = envelopes.Single(envelope => envelope.EventType == "result").Investigation!;
 
-            Assert.Equal(InvestigationStatuses.Completed, result.Status);
+            Assert.Equal(InvestigationStatuses.AwaitingApproval, result.Status);
             Assert.Equal("E-01", Assert.Single(result.EvidenceReferences).EvidenceId);
+            Assert.Equal("available", result.GroundedFindings!.SynthesisStatus);
+            Assert.NotEmpty(result.GroundedFindings.Observed);
+            Assert.All(
+                result.GroundedFindings.Interpretation.Concat(result.GroundedFindings.NextActions),
+                finding => Assert.All(finding.EvidenceIds, evidenceId =>
+                    Assert.Contains(result.EvidenceReferences, reference =>
+                        reference.EvidenceId == evidenceId)));
             Assert.Equal("comparison_integrity", result.CompatibilityEvidence!.EvidenceType);
             Assert.Equal("limited", result.CompatibilityEvidence.Status);
             Assert.Equal(
@@ -362,14 +369,66 @@ public sealed class InvestigationCompatibilityLoopTests
         }
     }
 
+    [Fact]
+    public async Task InvalidSynthesis_PreservesDeterministicFindingsAndExplicitLimitation()
+    {
+        await using var factory = CreateFactory(
+            new FixedPlanGenerator(),
+            new InvalidSynthesisService());
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(8, 8);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var planned = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+            var approved = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/approve",
+                new
+                {
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint
+                });
+            var runResponse = await client.PostAsJsonAsync(
+                "/api/investigations/current/run",
+                new
+                {
+                    revision = approved.Revision,
+                    planFingerprint = approved.Plan!.Fingerprint
+                });
+            runResponse.EnsureSuccessStatusCode();
+            var result = ReadEnvelopes(await runResponse.Content.ReadAsStringAsync())
+                .Single(envelope => envelope.EventType == "result").Investigation!;
+
+            Assert.Equal(InvestigationStatuses.AwaitingApproval, result.Status);
+            Assert.Equal("unavailable", result.GroundedFindings!.SynthesisStatus);
+            Assert.NotEmpty(result.GroundedFindings.Observed);
+            Assert.Empty(result.GroundedFindings.Interpretation);
+            Assert.Single(result.GroundedFindings.NextActions);
+            Assert.Contains(result.Limitations, limitation =>
+                limitation.Contains("AI interpretation", StringComparison.Ordinal));
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(
-        IInvestigationPlanGenerator generator) =>
+        IInvestigationPlanGenerator generator,
+        IInvestigationSynthesisService? synthesisService = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IInvestigationPlanGenerator>();
                 services.AddSingleton(generator);
+                services.RemoveAll<IInvestigationSynthesisService>();
+                services.AddSingleton(synthesisService ?? new FixedSynthesisService());
             });
         });
 
@@ -492,5 +551,34 @@ public sealed class InvestigationCompatibilityLoopTests
             InvestigationSession investigation,
             CancellationToken ct) =>
             throw new InvalidOperationException("OpenAI API key is not configured.");
+    }
+
+    private sealed class FixedSynthesisService : IInvestigationSynthesisService
+    {
+        public Task<GeneratedInvestigationSynthesis> SynthesizeAsync(
+            InvestigationSession investigation,
+            IReadOnlyList<InvestigationFindingStatement> observations,
+            CancellationToken ct)
+        {
+            var evidenceIds = investigation.EvidenceReferences
+                .Select(reference => reference.EvidenceId)
+                .ToArray();
+            return Task.FromResult(new GeneratedInvestigationSynthesis(
+                [new InvestigationFindingStatement(
+                    "The measured evidence is suitable for bounded engineer review.",
+                    evidenceIds)],
+                [new InvestigationFindingStatement(
+                    "Review the cited evidence and its limitations before deciding.",
+                    evidenceIds)]));
+        }
+    }
+
+    private sealed class InvalidSynthesisService : IInvestigationSynthesisService
+    {
+        public Task<GeneratedInvestigationSynthesis> SynthesizeAsync(
+            InvestigationSession investigation,
+            IReadOnlyList<InvestigationFindingStatement> observations,
+            CancellationToken ct) =>
+            throw new InvalidDataException("The synthesis cited evidence outside the current run.");
     }
 }

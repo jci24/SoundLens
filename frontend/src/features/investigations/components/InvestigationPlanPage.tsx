@@ -252,7 +252,7 @@ const InvestigationPlanPage = () => {
             </Button>
           ) : investigation.status === 'approved' ? (
             <Button onClick={() => navigate('/investigations/current/run')}>Continue to run</Button>
-          ) : investigation.status === 'completed' ? (
+          ) : investigation.status === 'awaiting_approval' || investigation.status === 'completed' ? (
             <Button onClick={() => navigate('/investigations/current/review')}>View evidence</Button>
           ) : null}
         </div>

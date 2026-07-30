@@ -2,9 +2,9 @@
 
 Last updated: 2026-07-30
 
-## Current Milestone: Validate the Investigation Loop
+## Current Milestone: Complete the Credible MVP
 
-Status: implementation complete; customer validation pending.
+Status: grounded findings shipped; engineer verdict, export, and hardening remain.
 
 Shipped:
 
@@ -13,7 +13,9 @@ Shipped:
 - AI-proposed, backend-validated `comparison_integrity` plan
 - revision- and fingerprint-bound approval
 - deterministic SSE execution and cancellation
-- responsive `E-01` Results workspace
+- responsive multi-evidence Results workspace with `E-01` through optional `E-04`
+- backend-validated capability toggles and safe execution order
+- deterministic observations and evidence-linked grounded AI synthesis with fail-closed fallback
 - retirement of the competing legacy frontend
 
 Validation gate:
@@ -23,31 +25,15 @@ Validation gate:
 - capture consequences, trust concerns, deployment constraints, security/procurement constraints, and trial intent
 - decide whether the workflow and wedge deserve continued investment
 
-## Next Capability Candidates
+## Remaining Credible-MVP Work
 
-Only sequence these after the validation gate.
-
-### Level and dynamics
-
-Expose backend-owned peak, RMS, crest factor, and clipping evidence with fixed units, scope, methods, limitations, and A-minus-B convention.
-
-### Time-domain evidence
-
-Render backend-computed waveform bins for the approved scope. Do not compute difference waveforms or select transients automatically until methods are validated.
-
-### Frequency-domain evidence
-
-Render backend FFT evidence with method metadata and conservative tonal/harmonic findings. Do not claim audibility or cause.
-
-### Grounded synthesis
-
-Separate deterministic observations, bounded AI interpretation, limitations, and next actions. Reject unknown evidence IDs and unsupported numerical, causal, perceptual, physical-SPL, or pass/fail claims.
+- session-scoped engineer verdict and note
+- backend-reconstructed Markdown and PDF investigation reports
+- multi-step progress, partial-evidence, responsive, evaluation, and documentation hardening
 
 ## Later Workflow Candidates
 
 - one engineer-selected ROI follow-up
-- engineer verdict and note
-- backend-reconstructed investigation report
 - persistent projects and evidence history
 - runtime attachments and target-execution evidence
 

@@ -24,7 +24,7 @@ describe('InvestigationRunPage', () => {
 
   it('renders public activity and navigates only after validated completion', async () => {
     const approved = createInvestigationFixture({ revision: 3, status: 'approved' })
-    const completed = createInvestigationFixture({ revision: 5, status: 'completed' })
+    const completed = createInvestigationFixture({ revision: 5, status: 'awaiting_approval' })
     let finishRun: () => void = () => { throw new Error('Run resolver was not assigned.') }
     vi.mocked(getCurrentInvestigation).mockResolvedValue(approved)
     vi.mocked(streamInvestigationRun).mockImplementation((_revision, _fingerprint, onActivity) => {

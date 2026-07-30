@@ -54,6 +54,7 @@ const draft: IInvestigationSession = {
   levelDynamicsEvidence: null,
   waveformEvidence: null,
   spectrumEvidence: null,
+  groundedFindings: null,
 }
 
 const renderPage = () => render(

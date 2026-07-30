@@ -71,6 +71,7 @@ The investigation components own the four visible states. `importFiles.ts` is re
 - Render level/dynamics values exactly as returned by the backend, including normalized-FS, ratio, sample-count units, scope, methods, and limitations.
 - Restore waveform arrays from the backend using the approved `E-03` descriptor. The investigation-native SVG maps returned min/max bins to display coordinates but never computes or modifies DSP bins.
 - Restore relative spectrum points from the backend using the approved `E-04` descriptor. The logarithmic-frequency SVG discloses the actual FFT method and presents bounded findings without inferring audibility or cause.
+- Render backend-provided deterministic observations and AI interpretation separately. Every finding citation focuses the corresponding current evidence card, while unavailable or invalid synthesis remains an explicit limitation.
 
 ## Commands
 
