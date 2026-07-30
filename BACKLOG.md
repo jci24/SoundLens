@@ -9,15 +9,11 @@ Completed:
 - AI-selected and engineer-adjustable compatibility, dynamics, waveform, and spectrum plans
 - deterministic `E-01` through optional `E-04` execution and evidence rendering
 - evidence-linked deterministic observations and strictly bounded AI synthesis
+- engineer-owned verdict and backend-reconstructed Markdown/PDF reports
 
 Next approved slices:
 
-### 1. Verdict and report
-
-- Outcome: record the engineer decision and export a backend-reconstructed investigation package.
-- Non-scope: AI-owned decisions or persistent report library.
-
-### 2. Credible-MVP hardening
+### 1. Credible-MVP hardening
 
 - Outcome: validate multi-step progress, partial evidence, safe evals, responsive behavior, and the complete workflow.
 - Non-scope: persistence, accounts, ROI, playback, batches, automatic pass/fail, or enterprise deployment.

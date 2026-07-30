@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddSingleton<IInvestigationSynthesisService, OpenAiInvestigationSynthesisService>();
         services.AddSingleton<InvestigationCompatibilityExecutor>();
         services.AddSingleton<InvestigationSpectrumEvidenceBuilder>();
+        services.AddSingleton<InvestigationReportService>();
         services.AddSingleton<IImportedRecordingMetadataReader, WavImportedRecordingMetadataReader>();
         services.AddSingleton<IWaveformService, WaveformService>();
         services.AddSingleton<ISpectrumService, SpectrumService>();

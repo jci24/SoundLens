@@ -54,6 +54,7 @@ The current session-scoped MVP supports:
 - cancellable SSE execution
 - `E-01` compatibility evidence, optional `E-02` peak/RMS/crest-factor/clipping evidence, optional `E-03` backend-computed waveform envelopes, and optional `E-04` relative line spectra
 - backend-generated deterministic observations plus strictly validated, evidence-linked AI interpretation and next actions
+- session-scoped engineer verdict and note plus backend-reconstructed Markdown and PDF reports
 - a prototype-led three-column Results workspace
 
 Investigations and imported audio exist only in the temporary backend session. Backend restart clears them. Raw audio is not sent to the model.

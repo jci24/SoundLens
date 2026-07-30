@@ -15,7 +15,7 @@ The active product domain is one temporary audio-verification investigation.
 ### Investigation Session
 
 - One backend-owned, in-memory aggregate.
-- Contains ID, revision, engineering question, optional bounded context, reference and target recording snapshots, status, validated plan, fingerprint, step states, public activity, evidence references, limitations, compact evidence/descriptors, grounded findings, and optional future review state.
+- Contains ID, revision, engineering question, optional bounded context, reference and target recording snapshots, status, validated plan, fingerprint, step states, public activity, evidence references, limitations, compact evidence/descriptors, grounded findings, and optional engineer review.
 - Status is `draft`, `plan_ready`, `approved`, `running`, `awaiting_approval`, `completed`, `cancelled`, or `failed`.
 - Replacing a referenced import invalidates the session. Backend restart clears it.
 
@@ -60,9 +60,10 @@ The active product domain is one temporary audio-verification investigation.
 
 ### Engineer Review
 
-- Future session-scoped verdict and note.
+- Session-scoped `Accept`, `Needs investigation`, `Reject`, or `No decision` verdict plus a bounded optional note.
 - AI cannot populate or infer this field.
 - Missing review means `No decision`.
+- Saving revalidates the revision and moves the investigation to `completed`.
 
 ## Invariants
 
@@ -78,7 +79,7 @@ The active product domain is one temporary audio-verification investigation.
 
 - additional validated evidence capabilities
 - engineer-selected ROI follow-up
-- verdict and investigation report
+- persistent review and report library
 - persistent project, campaign, run, recipe, and result-set aggregates
 
 If campaign-scale work is validated, A/B remains the atomic inspectable comparison beneath reference-to-many, matched-pair, cohort, or condition-matrix workflows.

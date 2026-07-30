@@ -37,6 +37,7 @@ const investigation = (status: string) => ({
   waveformEvidence: null,
   spectrumEvidence: null,
   groundedFindings: null,
+  review: null,
 })
 
 const renderApp = (initialEntry = '/') => render(

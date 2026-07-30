@@ -36,6 +36,8 @@ An engineer can:
 - review real `E-01` comparison-integrity, optional `E-02` level/dynamics, optional `E-03` waveform, and optional `E-04` spectrum evidence
 - review deterministic observations and bounded AI interpretation whose citations resolve to current-run evidence
 - navigate to current evidence from evidence citations
+- record `Accept`, `Needs investigation`, `Reject`, or `No decision` with an optional reviewer note
+- export the current backend evidence package as Markdown or PDF before or after recording a verdict
 
 The Results workspace has three responsive regions:
 
@@ -56,7 +58,7 @@ The backend owns one in-memory `InvestigationSession` with:
 - validated plan and fingerprint
 - approval state
 - step states and public activity
-- evidence references, limitations, compact evidence descriptors, and grounded findings
+- evidence references, limitations, compact evidence descriptors, grounded findings, and optional engineer review
 
 Replacing imported recordings invalidates an investigation that references them. Restarting the backend clears imported files and the investigation.
 
@@ -81,6 +83,8 @@ Completion means that evidence is available for review. It does not mean the tar
 
 After deterministic execution, the backend creates observed statements directly from current evidence. A dedicated model receives only the question, compact observations, method disclosures, evidence IDs, and limitations. It selects from a closed set of qualitative interpretation and next-action types with current-run citations; the backend renders the approved prose. Unknown types or citations invalidate the whole synthesis, making invented measurements, causal or perceptual conclusions, SPL or compliance claims, pass/fail language, and verdicts structurally unavailable. Invalid or unavailable synthesis falls back to deterministic observations, a deterministic review action, and an explicit limitation. A successful run stops at `awaiting_approval`.
 
+The engineer may then store one session-only verdict and bounded note. Saving revalidates the revision and moves the investigation to `completed`; AI never populates the review. Markdown and PDF exports are available in either review state and reconstruct the question, identities, context, approved plan, execution, evidence summaries and methods, grounded findings, limitations, activity, decision, and provenance from backend-owned contracts. Missing review is labelled `No decision`.
+
 ## Safety Boundary
 
 - Raw audio is not sent to the plan model.
@@ -100,6 +104,6 @@ The prototype still requires direct testing with 3–5 target engineers before a
 
 - No persistent investigations or history
 - No ROI follow-up
-- No engineer verdict persistence
-- No investigation report export
+- No durable engineer verdict after backend restart
+- No persistent report library after backend restart (downloaded reports remain usable)
 - No runtime attachment or deployment-log parsing
