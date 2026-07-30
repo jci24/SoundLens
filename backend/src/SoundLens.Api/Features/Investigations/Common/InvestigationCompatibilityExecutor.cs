@@ -1,3 +1,5 @@
+using FastEndpoints;
+using SoundLens.Api.Features.Comparisons.Commands;
 using SoundLens.Api.Features.Comparisons.Common;
 using SoundLens.Api.Features.Import.Common;
 using SoundLens.Api.Features.Waveforms.Common;
@@ -18,161 +20,45 @@ public sealed class InvestigationCompatibilityExecutor(
         Action<InvestigationActivityEvent> onActivity,
         CancellationToken ct)
     {
-        InvestigationSession running;
+        var running = BeginRun(revision, planFingerprint, onActivity);
         try
         {
-            running = investigationStore.Update(revision, session =>
-            {
-                ValidateApprovedPlan(session, planFingerprint);
-                var activity = NewActivity(
-                    session,
-                    "Execute the approved compatibility step.",
-                    "Resolving current inputs and deterministic comparison integrity evidence.",
-                    "running",
-                    [],
-                    []);
-                onActivity(activity);
-                return session with
-                {
-                    Status = InvestigationStatuses.Running,
-                    Steps = [new InvestigationStepState("step-1", "running", [])],
-                    Activity = [.. session.Activity, activity]
-                };
-            });
-        }
-        catch
-        {
-            throw;
-        }
+            var compatibility = await BuildCompatibilityAsync(running, ct);
+            running = CompleteCompatibility(running.Revision, planFingerprint, compatibility, onActivity);
 
-        try
-        {
-            var referenceFile = importedFileStore.GetByRecordingId(running.Reference.RecordingId)
-                ?? throw new InvalidDataException("The reference recording is no longer available.");
-            var targetFile = importedFileStore.GetByRecordingId(running.Target.RecordingId)
-                ?? throw new InvalidDataException("The target recording is no longer available.");
-            var verified = await provenanceService.VerifyInputsAsync(referenceFile, targetFile, ct);
-            var waveform = waveformService.BuildTimeWaveforms(
-                [verified.FileA, verified.FileB],
-                WaveformOptions.MinimumBinCount,
-                selectedSignalIds: null,
-                startTimeSeconds: null,
-                endTimeSeconds: null,
-                ct);
-            var reference = waveform.Recordings.SingleOrDefault(item =>
-                item.RecordingId == running.Reference.RecordingId);
-            var target = waveform.Recordings.SingleOrDefault(item =>
-                item.RecordingId == running.Target.RecordingId);
-            if (reference is null || target is null)
+            if (running.Plan!.Steps.Any(step =>
+                    step.CapabilityId == InvestigationPlanFactory.LevelDynamicsCapabilityId))
             {
-                throw new InvalidDataException("The selected WAV recordings could not be decoded for compatibility review.");
+                running = StartLevelDynamics(running.Revision, planFingerprint, onActivity);
+                try
+                {
+                    var dynamics = await BuildLevelDynamicsAsync(running, ct);
+                    running = CompleteLevelDynamics(
+                        running.Revision,
+                        planFingerprint,
+                        dynamics,
+                        onActivity);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    running = SkipLevelDynamics(
+                        running.Revision,
+                        planFingerprint,
+                        SafeFailure(exception),
+                        onActivity);
+                }
             }
 
-            var alignment = alignmentService.Align(reference, target);
-            var alignedSignals = alignment.Entries
-                .Where(entry =>
-                    entry.Outcome == SignalAlignmentOutcome.Matched &&
-                    entry.Source is not null &&
-                    entry.Target is not null)
-                .Select(entry => new RecordingComparisonSignalPair(
-                    entry.Source!.SignalId,
-                    entry.Source.DisplayName,
-                    entry.Source.ChannelIndex,
-                    entry.Target!.SignalId,
-                    entry.Target.DisplayName,
-                    entry.Target.ChannelIndex,
-                    entry.Basis))
-                .ToArray();
-            var integrity = integrityService.Assess(
-                reference,
-                target,
-                alignment,
-                waveform.SelectedSignals,
-                regionOfInterest: null);
-            var specification = new RecordingComparisonAnalysisSpecification(
-                "comparison-integrity-v1",
-                "full_duration",
-                "not_applicable",
-                "not_applicable",
-                []);
-            var provenance = provenanceService.Create(
-                verified,
-                specification,
-                alignedSignals,
-                regionOfInterest: null);
-            var limitations = integrity.Checks
-                .Where(check => check.Status is "limited" or "unknown")
-                .Select(check => check.Detail)
-                .Concat(provenance.Limitations.Select(limitation => limitation.Detail))
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-            var evidence = new InvestigationCompatibilityEvidence(
-                "E-01",
-                InvestigationPlanFactory.CapabilityId,
-                "full_duration",
-                integrity.Status,
-                new RecordingPairSnapshot(
-                    running.Reference.RecordingId,
-                    running.Reference.FileName,
-                    running.Target.RecordingId,
-                    running.Target.FileName),
-                integrity.Checks
-                    .Select(check => new InvestigationCompatibilityCheck(
-                        check.Code,
-                        check.Status,
-                        check.Label,
-                        check.Detail))
-                    .ToArray(),
-                limitations,
-                new InvestigationProvenanceSnapshot(
-                    provenance.ContractVersion,
-                    provenance.RecordingA.Algorithm,
-                    provenance.RecordingA.Value,
-                    provenance.RecordingB.Algorithm,
-                    provenance.RecordingB.Value,
-                    provenance.ImplementationId,
-                    provenance.ImplementationVersion,
-                    provenance.ApplicationBuildVersion,
-                    provenance.DecoderId,
-                    provenance.DecoderVersion,
-                    provenance.ParameterFingerprint,
-                    provenance.EvidenceFingerprint,
-                    provenance.Limitations.Select(limitation => limitation.Detail).ToArray()));
-
-            var completed = investigationStore.Update(running.Revision, session =>
-            {
-                EnsureRunningPlan(session, planFingerprint);
-                var activity = NewActivity(
-                    session,
-                    "Make compatibility evidence available for engineer review.",
-                    "Completed deterministic comparison integrity and provenance checks.",
-                    "completed",
-                    ["E-01"],
-                    limitations);
-                onActivity(activity);
-                return session with
-                {
-                    Status = InvestigationStatuses.Completed,
-                    Steps = [new InvestigationStepState("step-1", "completed", ["E-01"])],
-                    Activity = [.. session.Activity, activity],
-                    EvidenceReferences =
-                    [
-                        new InvestigationEvidenceReference(
-                            "E-01",
-                            InvestigationPlanFactory.CapabilityId,
-                            "full_duration",
-                            provenance.EvidenceFingerprint)
-                    ],
-                    Limitations = limitations,
-                    CompatibilityEvidence = evidence
-                };
-            });
-            return completed;
+            return FinishRun(running.Revision, planFingerprint);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             TryFinish(running.Revision, planFingerprint, InvestigationStatuses.Cancelled,
-                "Execution was cancelled before compatibility evidence completed.");
+                "Execution was cancelled before the approved plan completed.");
             throw;
         }
         catch (Exception exception)
@@ -182,6 +68,315 @@ public sealed class InvestigationCompatibilityExecutor(
             throw;
         }
     }
+
+    private InvestigationSession BeginRun(
+        long revision,
+        string planFingerprint,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            ValidateApprovedPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Execute the approved evidence plan.",
+                "Resolving current inputs and deterministic comparison integrity evidence.",
+                "running",
+                [],
+                []);
+            onActivity(activity);
+            return session with
+            {
+                Status = InvestigationStatuses.Running,
+                Steps = session.Plan!.Steps
+                    .Select((step, index) => new InvestigationStepState(
+                        step.StepId,
+                        index == 0 ? "running" : "pending",
+                        []))
+                    .ToArray(),
+                Activity = [.. session.Activity, activity],
+                EvidenceReferences = [],
+                CompatibilityEvidence = null,
+                LevelDynamicsEvidence = null
+            };
+        });
+
+    private async Task<CompatibilityResult> BuildCompatibilityAsync(
+        InvestigationSession running,
+        CancellationToken ct)
+    {
+        var referenceFile = importedFileStore.GetByRecordingId(running.Reference.RecordingId)
+            ?? throw new InvalidDataException("The reference recording is no longer available.");
+        var targetFile = importedFileStore.GetByRecordingId(running.Target.RecordingId)
+            ?? throw new InvalidDataException("The target recording is no longer available.");
+        var verified = await provenanceService.VerifyInputsAsync(referenceFile, targetFile, ct);
+        var waveform = waveformService.BuildTimeWaveforms(
+            [verified.FileA, verified.FileB],
+            WaveformOptions.MinimumBinCount,
+            selectedSignalIds: null,
+            startTimeSeconds: null,
+            endTimeSeconds: null,
+            ct);
+        var reference = waveform.Recordings.SingleOrDefault(item =>
+            item.RecordingId == running.Reference.RecordingId);
+        var target = waveform.Recordings.SingleOrDefault(item =>
+            item.RecordingId == running.Target.RecordingId);
+        if (reference is null || target is null)
+        {
+            throw new InvalidDataException("The selected WAV recordings could not be decoded for compatibility review.");
+        }
+
+        var alignment = alignmentService.Align(reference, target);
+        var alignedSignals = alignment.Entries
+            .Where(entry =>
+                entry.Outcome == SignalAlignmentOutcome.Matched &&
+                entry.Source is not null &&
+                entry.Target is not null)
+            .Select(entry => new RecordingComparisonSignalPair(
+                entry.Source!.SignalId,
+                entry.Source.DisplayName,
+                entry.Source.ChannelIndex,
+                entry.Target!.SignalId,
+                entry.Target.DisplayName,
+                entry.Target.ChannelIndex,
+                entry.Basis))
+            .ToArray();
+        var integrity = integrityService.Assess(
+            reference,
+            target,
+            alignment,
+            waveform.SelectedSignals,
+            regionOfInterest: null);
+        var specification = new RecordingComparisonAnalysisSpecification(
+            "comparison-integrity-v1",
+            "full_duration",
+            "not_applicable",
+            "not_applicable",
+            []);
+        var provenance = provenanceService.Create(
+            verified,
+            specification,
+            alignedSignals,
+            regionOfInterest: null);
+        var limitations = integrity.Checks
+            .Where(check => check.Status is "limited" or "unknown")
+            .Select(check => check.Detail)
+            .Concat(provenance.Limitations.Select(limitation => limitation.Detail))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var evidence = new InvestigationCompatibilityEvidence(
+            "E-01",
+            InvestigationPlanFactory.CompatibilityCapabilityId,
+            "full_duration",
+            integrity.Status,
+            new RecordingPairSnapshot(
+                running.Reference.RecordingId,
+                running.Reference.FileName,
+                running.Target.RecordingId,
+                running.Target.FileName),
+            integrity.Checks
+                .Select(check => new InvestigationCompatibilityCheck(
+                    check.Code,
+                    check.Status,
+                    check.Label,
+                    check.Detail))
+                .ToArray(),
+            limitations,
+            ToSnapshot(provenance));
+        return new CompatibilityResult(evidence, limitations, provenance.EvidenceFingerprint);
+    }
+
+    private InvestigationSession CompleteCompatibility(
+        long revision,
+        string planFingerprint,
+        CompatibilityResult result,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Make compatibility evidence available for engineer review.",
+                "Completed deterministic comparison integrity and provenance checks.",
+                "completed",
+                ["E-01"],
+                result.Limitations);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select((step, index) => index == 0
+                        ? step with { Status = "completed", EvidenceIds = ["E-01"] }
+                        : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity],
+                EvidenceReferences =
+                [
+                    new InvestigationEvidenceReference(
+                        "E-01",
+                        InvestigationPlanFactory.CompatibilityCapabilityId,
+                        "full_duration",
+                        result.ProvenanceFingerprint)
+                ],
+                Limitations = result.Limitations,
+                CompatibilityEvidence = result.Evidence
+            };
+        });
+
+    private InvestigationSession StartLevelDynamics(
+        long revision,
+        string planFingerprint,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Execute the approved level and dynamics step.",
+                "Computing aligned peak, RMS, crest-factor, and clipping evidence.",
+                "running",
+                [],
+                []);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select((step, index) => index == 1 ? step with { Status = "running" } : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity]
+            };
+        });
+
+    private static async Task<InvestigationLevelDynamicsEvidence> BuildLevelDynamicsAsync(
+        InvestigationSession running,
+        CancellationToken ct)
+    {
+        var comparison = await new GetRecordingComparisonCommand(
+            running.Reference.RecordingId,
+            running.Target.RecordingId,
+            StartTimeSeconds: null,
+            EndTimeSeconds: null).ExecuteAsync(ct);
+
+        return new InvestigationLevelDynamicsEvidence(
+            "E-02",
+            InvestigationPlanFactory.LevelDynamicsCapabilityId,
+            "full_duration",
+            comparison.AnalysisSpecification.DifferenceConvention,
+            comparison.SignalObservations.Select(observation => new InvestigationLevelDynamicsObservation(
+                observation.SignalIdA,
+                observation.DisplayNameA,
+                observation.SignalIdB,
+                observation.DisplayNameB,
+                observation.PeakAmplitudeA,
+                observation.PeakAmplitudeB,
+                observation.PeakAmplitudeDelta,
+                observation.RmsAmplitudeA,
+                observation.RmsAmplitudeB,
+                observation.RmsAmplitudeDelta,
+                observation.CrestFactorA,
+                observation.CrestFactorB,
+                observation.CrestFactorDelta,
+                observation.ClippingSampleCountA,
+                observation.ClippingSampleCountB,
+                observation.ClippingSampleCountDelta)).ToArray(),
+            comparison.AggregateMetrics.Select(metric => new InvestigationMetricAggregate(
+                metric.MetricKey,
+                metric.Unit,
+                metric.ComparedPairCount,
+                metric.MissingValueCount,
+                metric.MeanDifference,
+                metric.MedianDifference,
+                metric.MinimumDifference,
+                metric.MaximumDifference,
+                metric.Spread)).ToArray(),
+            comparison.AnalysisSpecification.MetricMethods.Select(method => new InvestigationMetricMethod(
+                method.MetricKey,
+                method.Label,
+                method.Unit,
+                method.MethodId,
+                method.MethodVersion,
+                method.Definition)).ToArray(),
+            comparison.Limitations.Select(limitation => limitation.Detail)
+                .Concat(comparison.AnalysisProvenance.Limitations.Select(limitation => limitation.Detail))
+                .Append("Digital full-scale values are not calibrated physical SPL.")
+                .Distinct(StringComparer.Ordinal)
+                .ToArray(),
+            ToSnapshot(comparison.AnalysisProvenance));
+    }
+
+    private InvestigationSession CompleteLevelDynamics(
+        long revision,
+        string planFingerprint,
+        InvestigationLevelDynamicsEvidence evidence,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Make level and dynamics evidence available for engineer review.",
+                "Completed deterministic aligned level and dynamics measurements.",
+                "completed",
+                ["E-02"],
+                evidence.Limitations);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select((step, index) => index == 1
+                        ? step with { Status = "completed", EvidenceIds = ["E-02"] }
+                        : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity],
+                EvidenceReferences =
+                [
+                    .. session.EvidenceReferences,
+                    new InvestigationEvidenceReference(
+                        "E-02",
+                        InvestigationPlanFactory.LevelDynamicsCapabilityId,
+                        "full_duration",
+                        evidence.Provenance.EvidenceFingerprint)
+                ],
+                Limitations = session.Limitations.Concat(evidence.Limitations)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray(),
+                LevelDynamicsEvidence = evidence
+            };
+        });
+
+    private InvestigationSession SkipLevelDynamics(
+        long revision,
+        string planFingerprint,
+        string limitation,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Preserve completed evidence when optional analysis is unavailable.",
+                "Level and dynamics evidence was skipped with an explicit limitation.",
+                "skipped",
+                [],
+                [limitation]);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select((step, index) => index == 1 ? step with { Status = "skipped" } : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity],
+                Limitations = session.Limitations.Append(limitation)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray()
+            };
+        });
+
+    private InvestigationSession FinishRun(long revision, string planFingerprint) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            return session with { Status = InvestigationStatuses.Completed };
+        });
 
     private void TryFinish(
         long runningRevision,
@@ -197,7 +392,11 @@ public sealed class InvestigationCompatibilityExecutor(
                 return session with
                 {
                     Status = status,
-                    Steps = [new InvestigationStepState("step-1", status, [])],
+                    Steps = session.Steps
+                        .Select(step => step.Status == "completed"
+                            ? step
+                            : step with { Status = status })
+                        .ToArray(),
                     Activity =
                     [
                         .. session.Activity,
@@ -206,12 +405,14 @@ public sealed class InvestigationCompatibilityExecutor(
                             "Stop deterministic execution safely.",
                             status == InvestigationStatuses.Cancelled
                                 ? "Execution cancelled."
-                                : "Execution failed without producing evidence.",
+                                : "Execution failed without replacing completed evidence.",
                             status,
                             [],
                             [limitation])
                     ],
-                    Limitations = [limitation]
+                    Limitations = session.Limitations.Append(limitation)
+                        .Distinct(StringComparer.Ordinal)
+                        .ToArray()
                 };
             });
         }
@@ -220,6 +421,23 @@ public sealed class InvestigationCompatibilityExecutor(
             // A replaced investigation must never be overwritten by a late completion.
         }
     }
+
+    private static InvestigationProvenanceSnapshot ToSnapshot(
+        RecordingComparisonAnalysisProvenance provenance) =>
+        new(
+            provenance.ContractVersion,
+            provenance.RecordingA.Algorithm,
+            provenance.RecordingA.Value,
+            provenance.RecordingB.Algorithm,
+            provenance.RecordingB.Value,
+            provenance.ImplementationId,
+            provenance.ImplementationVersion,
+            provenance.ApplicationBuildVersion,
+            provenance.DecoderId,
+            provenance.DecoderVersion,
+            provenance.ParameterFingerprint,
+            provenance.EvidenceFingerprint,
+            provenance.Limitations.Select(limitation => limitation.Detail).ToArray());
 
     private static void ValidateApprovedPlan(
         InvestigationSession session,
@@ -263,7 +481,15 @@ public sealed class InvestigationCompatibilityExecutor(
             limitations);
 
     private static string SafeFailure(Exception exception) =>
-        exception is InvalidDataException
-            ? exception.Message
-            : "Compatibility execution failed before validated evidence was produced.";
+        exception switch
+        {
+            InvalidDataException => exception.Message,
+            ArgumentException => exception.Message,
+            _ => "The requested evidence could not be produced safely."
+        };
+
+    private sealed record CompatibilityResult(
+        InvestigationCompatibilityEvidence Evidence,
+        IReadOnlyList<string> Limitations,
+        string ProvenanceFingerprint);
 }

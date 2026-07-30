@@ -64,6 +64,54 @@ public sealed record InvestigationCompatibilityEvidence(
     IReadOnlyList<string> Limitations,
     InvestigationProvenanceSnapshot Provenance);
 
+public sealed record InvestigationLevelDynamicsEvidence(
+    string EvidenceId,
+    string EvidenceType,
+    string Scope,
+    string DifferenceConvention,
+    IReadOnlyList<InvestigationLevelDynamicsObservation> Observations,
+    IReadOnlyList<InvestigationMetricAggregate> AggregateMetrics,
+    IReadOnlyList<InvestigationMetricMethod> Methods,
+    IReadOnlyList<string> Limitations,
+    InvestigationProvenanceSnapshot Provenance);
+
+public sealed record InvestigationLevelDynamicsObservation(
+    string ReferenceSignalId,
+    string ReferenceDisplayName,
+    string TargetSignalId,
+    string TargetDisplayName,
+    double PeakAmplitudeReference,
+    double PeakAmplitudeTarget,
+    double PeakAmplitudeDelta,
+    double RmsAmplitudeReference,
+    double RmsAmplitudeTarget,
+    double RmsAmplitudeDelta,
+    double CrestFactorReference,
+    double CrestFactorTarget,
+    double CrestFactorDelta,
+    int ClippingSampleCountReference,
+    int ClippingSampleCountTarget,
+    int ClippingSampleCountDelta);
+
+public sealed record InvestigationMetricAggregate(
+    string MetricKey,
+    string Unit,
+    int ComparedPairCount,
+    int MissingValueCount,
+    double MeanDifference,
+    double MedianDifference,
+    double MinimumDifference,
+    double MaximumDifference,
+    double Spread);
+
+public sealed record InvestigationMetricMethod(
+    string MetricKey,
+    string Label,
+    string Unit,
+    string MethodId,
+    string MethodVersion,
+    string Definition);
+
 public sealed record RecordingPairSnapshot(
     string ReferenceRecordingId,
     string ReferenceFileName,
@@ -104,7 +152,8 @@ public sealed record InvestigationSession(
     IReadOnlyList<InvestigationActivityEvent> Activity,
     IReadOnlyList<InvestigationEvidenceReference> EvidenceReferences,
     IReadOnlyList<string> Limitations,
-    InvestigationCompatibilityEvidence? CompatibilityEvidence);
+    InvestigationCompatibilityEvidence? CompatibilityEvidence,
+    InvestigationLevelDynamicsEvidence? LevelDynamicsEvidence);
 
 public static class InvestigationStatuses
 {

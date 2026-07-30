@@ -50,7 +50,8 @@ describe('readInvestigationRunStream', () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => planned,
+      headers: new Headers({ 'Content-Type': 'text/event-stream' }),
+      body: streamOf(`data: ${JSON.stringify({ eventType: 'result', investigation: planned })}\n\n`),
     })
     vi.stubGlobal('fetch', fetchMock)
 

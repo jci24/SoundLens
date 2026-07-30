@@ -57,15 +57,17 @@ let pendingPlanRequest: {
 } | null = null
 
 export const generateInvestigationPlan = (
-  revision: number
+  revision: number,
+  onActivity: (activity: IInvestigationActivityEvent) => void = () => undefined
 ): Promise<IInvestigationSession> => {
   if (pendingPlanRequest?.revision === revision) {
     return pendingPlanRequest.promise
   }
 
-  const promise = postInvestigation(
-    '/api/investigations/current/plan',
-    { revision }
+  const promise = streamInvestigationRequest(
+    '/api/investigations/current/plan/stream',
+    { revision },
+    onActivity
   ).finally(() => {
     if (pendingPlanRequest?.promise === promise) {
       pendingPlanRequest = null
@@ -74,6 +76,22 @@ export const generateInvestigationPlan = (
 
   pendingPlanRequest = { revision, promise }
   return promise
+}
+
+export const updateInvestigationPlan = async (
+  revision: number,
+  planFingerprint: string,
+  capabilityIds: string[]
+): Promise<IInvestigationSession> => {
+  const response = await fetch(`${API_BASE_URL}/api/investigations/current/plan`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ revision, planFingerprint, capabilityIds }),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response, 'The investigation plan could not be updated.'))
+  }
+  return response.json() as Promise<IInvestigationSession>
 }
 
 export const approveInvestigationPlan = async (
@@ -90,14 +108,28 @@ export const streamInvestigationRun = async (
   onActivity: (activity: IInvestigationActivityEvent) => void,
   signal?: AbortSignal
 ): Promise<IInvestigationSession> => {
-  const response = await fetch(`${API_BASE_URL}/api/investigations/current/run`, {
+  return streamInvestigationRequest(
+    '/api/investigations/current/run',
+    { revision, planFingerprint },
+    onActivity,
+    signal
+  )
+}
+
+const streamInvestigationRequest = async (
+  path: string,
+  body: object,
+  onActivity: (activity: IInvestigationActivityEvent) => void,
+  signal?: AbortSignal
+): Promise<IInvestigationSession> => {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ revision, planFingerprint }),
+    body: JSON.stringify(body),
     signal,
   })
   if (!response.ok) {
-    throw new Error(await readError(response, 'The investigation could not be started.'))
+    throw new Error(await readError(response, 'The investigation request could not be started.'))
   }
   if (!response.body || !response.headers.get('Content-Type')?.includes('text/event-stream')) {
     throw new Error('The investigation run stream was unavailable.')

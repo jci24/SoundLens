@@ -121,6 +121,65 @@ public sealed class InvestigationCompatibilityLoopTests
     }
 
     [Fact]
+    public async Task EngineerSelectedLevelDynamics_ProducesBackendOwnedE02()
+    {
+        await using var factory = CreateFactory(new FixedPlanGenerator());
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(16, 16);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var planned = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+            var adjusted = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new
+                {
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint,
+                    capabilityIds = new[] { "comparison_integrity", "level_dynamics" }
+                },
+                HttpMethod.Put);
+
+            Assert.NotEqual(planned.Plan.Fingerprint, adjusted.Plan!.Fingerprint);
+            Assert.Equal(2, adjusted.Plan.Steps.Count);
+
+            var approved = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/approve",
+                new
+                {
+                    revision = adjusted.Revision,
+                    planFingerprint = adjusted.Plan.Fingerprint
+                });
+            var runResponse = await client.PostAsJsonAsync(
+                "/api/investigations/current/run",
+                new
+                {
+                    revision = approved.Revision,
+                    planFingerprint = approved.Plan!.Fingerprint
+                });
+            runResponse.EnsureSuccessStatusCode();
+            var result = ReadEnvelopes(await runResponse.Content.ReadAsStringAsync())
+                .Single(envelope => envelope.EventType == "result").Investigation!;
+
+            Assert.Equal(["E-01", "E-02"], result.EvidenceReferences.Select(item => item.EvidenceId));
+            Assert.NotNull(result.LevelDynamicsEvidence);
+            Assert.Equal("compare_a_minus_compare_b", result.LevelDynamicsEvidence.DifferenceConvention);
+            Assert.Equal(4, result.LevelDynamicsEvidence.AggregateMetrics.Count);
+            Assert.Equal("completed", result.Steps[1].Status);
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
+    [Fact]
     public async Task PlanGeneration_ReportsMissingAiConfiguration()
     {
         await using var factory = CreateFactory(new MissingPlanGenerator());
@@ -259,6 +318,7 @@ public sealed class InvestigationCompatibilityLoopTests
                 "Establish whether the target and reference are structurally comparable.",
                 "Check comparison integrity",
                 "Review sample rate, time scope, channel alignment, calibration state, and provenance.",
+                [InvestigationPlanFactory.CompatibilityCapabilityId],
                 ["No acceptance threshold was supplied."]));
     }
 

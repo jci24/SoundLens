@@ -16,7 +16,7 @@ public sealed class RunInvestigation(
         Validator<RunInvestigationValidator>();
         Summary(summary =>
         {
-            summary.Summary = "Execute the approved compatibility investigation.";
+            summary.Summary = "Execute the approved investigation.";
             summary.Description = "Streams public activity and one final backend-owned investigation snapshot.";
         });
     }
@@ -67,7 +67,7 @@ public sealed class RunInvestigation(
             {
                 await writer.WriteAsync(new InvestigationRunEnvelope(
                     "error",
-                    Message: "Compatibility execution failed before validated evidence was produced."), ct);
+                    Message: "Investigation execution failed before the approved plan completed."), ct);
             }
         }
         finally

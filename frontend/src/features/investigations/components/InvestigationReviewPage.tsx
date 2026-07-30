@@ -13,11 +13,20 @@ const statusIcon = (status: string) => {
 }
 
 const emptyCapabilities = [
-  'Level and dynamics evidence',
   'Time-domain waveform evidence',
   'Frequency-domain spectrum evidence',
   'Grounded AI interpretation',
 ]
+
+const metricLabels: Record<string, string> = {
+  peakAmplitudeDelta: 'Peak amplitude',
+  rmsAmplitudeDelta: 'RMS amplitude',
+  crestFactorDelta: 'Crest factor',
+  clippingSampleCountDelta: 'Clipping samples',
+}
+
+const formatMetric = (value: number, unit: string) =>
+  `${Number.isInteger(value) ? value : value.toFixed(4)} ${unit}`
 
 const InvestigationReviewPage = () => {
   const [investigation, setInvestigation] = useState<IInvestigationSession | null>(null)
@@ -25,6 +34,7 @@ const InvestigationReviewPage = () => {
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const evidenceRef = useRef<HTMLElement | null>(null)
+  const dynamicsRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     let active = true
@@ -53,9 +63,10 @@ const InvestigationReviewPage = () => {
     setAttempt((value) => value + 1)
   }
 
-  const focusEvidence = () => {
-    evidenceRef.current?.focus({ preventScroll: true })
-    evidenceRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  const focusEvidence = (evidenceId = 'E-01') => {
+    const target = evidenceId === 'E-02' ? dynamicsRef.current : evidenceRef.current
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
 
   if (status === 'loading') {
@@ -83,6 +94,8 @@ const InvestigationReviewPage = () => {
   }
 
   const evidence = investigation.compatibilityEvidence
+  const dynamics = investigation.levelDynamicsEvidence
+  const evidenceCount = dynamics ? 2 : 1
   return (
     <main className="investigation-results">
       <header className="investigation-results__header">
@@ -121,7 +134,7 @@ const InvestigationReviewPage = () => {
           <section>
             <p className="investigation-results__eyebrow">Executed scope</p>
             <dl>
-              <div><dt>Capability</dt><dd>Comparison integrity</dd></div>
+              <div><dt>Capabilities</dt><dd>{investigation.plan?.steps.map((step) => step.capabilityLabel).join(', ') ?? 'Comparison integrity'}</dd></div>
               <div><dt>Region</dt><dd>Full duration</dd></div>
               <div><dt>Channels</dt><dd>{investigation.reference.channelMode}</dd></div>
               <div><dt>Plan revision</dt><dd className="sl-data">{investigation.revision}</dd></div>
@@ -130,11 +143,18 @@ const InvestigationReviewPage = () => {
 
           <section>
             <p className="investigation-results__eyebrow">Evidence index</p>
-            <button className="investigation-results__citation" onClick={focusEvidence} type="button">
+            <button className="investigation-results__citation" onClick={() => focusEvidence('E-01')} type="button">
               <span className="sl-data">E-01</span>
               Comparison integrity
               <Link2 aria-hidden="true" size={12} />
             </button>
+            {dynamics && (
+              <button className="investigation-results__citation" onClick={() => focusEvidence('E-02')} type="button">
+                <span className="sl-data">E-02</span>
+                Level and dynamics
+                <Link2 aria-hidden="true" size={12} />
+              </button>
+            )}
           </section>
         </aside>
 
@@ -144,7 +164,7 @@ const InvestigationReviewPage = () => {
               <p className="investigation-results__eyebrow">Backend-computed</p>
               <h2 id="evidence-heading">Evidence</h2>
             </div>
-            <p>1 evidence item</p>
+            <p>{evidenceCount} evidence {evidenceCount === 1 ? 'item' : 'items'}</p>
           </div>
 
           <article
@@ -196,12 +216,83 @@ const InvestigationReviewPage = () => {
             </details>
           </article>
 
+          {dynamics && (
+            <article
+              aria-labelledby="e-02-heading"
+              className="investigation-results__evidence-card"
+              id="E-02"
+              ref={dynamicsRef}
+              tabIndex={-1}
+            >
+              <header>
+                <div>
+                  <span className="investigation-results__evidence-id sl-data">{dynamics.evidenceId}</span>
+                  <div>
+                    <p className="investigation-results__eyebrow">Level and dynamics</p>
+                    <h3 id="e-02-heading">How do aligned digital levels differ?</h3>
+                  </div>
+                </div>
+                <span className="investigation-results__status investigation-results__status--complete">complete</span>
+              </header>
+
+              <div className="investigation-results__metric-grid">
+                {dynamics.aggregateMetrics.map((metric) => (
+                  <section key={metric.metricKey}>
+                    <p>{metricLabels[metric.metricKey] ?? metric.metricKey}</p>
+                    <strong className="sl-data">{formatMetric(metric.meanDifference, metric.unit)}</strong>
+                    <span>Mean reference − target · {metric.comparedPairCount} aligned pair{metric.comparedPairCount === 1 ? '' : 's'}</span>
+                  </section>
+                ))}
+              </div>
+
+              <div className="investigation-results__metric-table-wrap">
+                <table className="investigation-results__metric-table">
+                  <thead>
+                    <tr><th>Aligned channels</th><th>Peak FS</th><th>RMS FS</th><th>Crest ratio</th><th>Clipping samples</th></tr>
+                  </thead>
+                  <tbody>
+                    {dynamics.observations.map((observation) => (
+                      <tr key={`${observation.referenceSignalId}-${observation.targetSignalId}`}>
+                        <th>{observation.referenceDisplayName} / {observation.targetDisplayName}</th>
+                        <td className="sl-data">{observation.peakAmplitudeDelta.toFixed(4)}</td>
+                        <td className="sl-data">{observation.rmsAmplitudeDelta.toFixed(4)}</td>
+                        <td className="sl-data">{observation.crestFactorDelta.toFixed(4)}</td>
+                        <td className="sl-data">{observation.clippingSampleCountDelta}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {dynamics.limitations.length > 0 && (
+                <section className="investigation-results__limitations">
+                  <p className="investigation-results__eyebrow">Evidence limitations</p>
+                  <ul>{dynamics.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul>
+                </section>
+              )}
+
+              <details className="investigation-results__provenance">
+                <summary>Methods and provenance <ChevronDown aria-hidden="true" size={14} /></summary>
+                <dl>
+                  {dynamics.methods.map((method) => (
+                    <div key={method.metricKey}><dt>{method.label}</dt><dd>{method.definition} <span className="sl-data">{method.methodId}@{method.methodVersion}</span></dd></div>
+                  ))}
+                  <div><dt>Difference</dt><dd>Reference − target <span className="sl-data">({dynamics.differenceConvention})</span></dd></div>
+                  <div><dt>Evidence fingerprint</dt><dd className="sl-data">{dynamics.provenance.evidenceFingerprint}</dd></div>
+                </dl>
+              </details>
+            </article>
+          )}
+
           <section aria-labelledby="not-produced-heading" className="investigation-results__not-produced">
             <FileSearch aria-hidden="true" size={18} />
             <div>
               <h3 id="not-produced-heading">Not produced in this run</h3>
-              <p>The approved plan contained only comparison-integrity analysis.</p>
-              <ul>{emptyCapabilities.map((capability) => <li key={capability}>{capability}</li>)}</ul>
+              <p>These capabilities were not included in the approved run or did not produce evidence.</p>
+              <ul>
+                {!dynamics && <li>Level and dynamics evidence</li>}
+                {emptyCapabilities.map((capability) => <li key={capability}>{capability}</li>)}
+              </ul>
             </div>
           </section>
         </section>
@@ -214,7 +305,13 @@ const InvestigationReviewPage = () => {
               {evidence.checks.map((check) => (
                 <li key={check.code}>
                   <p>{check.detail}</p>
-                  <button onClick={focusEvidence} type="button"><span className="sl-data">E-01</span></button>
+                  <button onClick={() => focusEvidence('E-01')} type="button"><span className="sl-data">E-01</span></button>
+                </li>
+              ))}
+              {dynamics?.aggregateMetrics.map((metric) => (
+                <li key={metric.metricKey}>
+                  <p>{metricLabels[metric.metricKey] ?? metric.metricKey}: mean reference − target is {formatMetric(metric.meanDifference, metric.unit)}.</p>
+                  <button onClick={() => focusEvidence('E-02')} type="button"><span className="sl-data">E-02</span></button>
                 </li>
               ))}
             </ul>

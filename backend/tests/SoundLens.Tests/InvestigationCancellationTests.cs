@@ -29,6 +29,7 @@ public sealed class InvestigationCancellationTests
             "Check compatibility.",
             "Check comparison integrity",
             "Review compatibility evidence.",
+            [InvestigationPlanFactory.CompatibilityCapabilityId],
             []));
         var session = investigationStore.Replace(new InvestigationSession(
             "inv_v1_cancel",
@@ -43,6 +44,7 @@ public sealed class InvestigationCancellationTests
             [],
             [],
             [],
+            null,
             null));
         var executor = new InvestigationCompatibilityExecutor(
             importedStore,

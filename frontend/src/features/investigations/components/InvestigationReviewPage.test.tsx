@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentInvestigation } from '../services/investigationSession'
 import { createInvestigationFixture } from '../testFixtures'
-import type { IInvestigationCompatibilityEvidence } from '../types'
+import type { IInvestigationCompatibilityEvidence, IInvestigationLevelDynamicsEvidence } from '../types'
 import { InvestigationReviewPage } from './InvestigationReviewPage'
 
 vi.mock('../services/investigationSession', () => ({
@@ -58,6 +58,52 @@ const completedInvestigation = createInvestigationFixture({
   compatibilityEvidence,
 })
 
+const levelDynamicsEvidence: IInvestigationLevelDynamicsEvidence = {
+  evidenceId: 'E-02',
+  evidenceType: 'level_dynamics',
+  scope: 'full_duration',
+  differenceConvention: 'compare_a_minus_compare_b',
+  observations: [{
+    referenceSignalId: 'reference-channel-1',
+    referenceDisplayName: 'Channel 1',
+    targetSignalId: 'target-channel-1',
+    targetDisplayName: 'Channel 1',
+    peakAmplitudeReference: 0.5,
+    peakAmplitudeTarget: 0.4,
+    peakAmplitudeDelta: 0.1,
+    rmsAmplitudeReference: 0.25,
+    rmsAmplitudeTarget: 0.2,
+    rmsAmplitudeDelta: 0.05,
+    crestFactorReference: 2,
+    crestFactorTarget: 2,
+    crestFactorDelta: 0,
+    clippingSampleCountReference: 0,
+    clippingSampleCountTarget: 0,
+    clippingSampleCountDelta: 0,
+  }],
+  aggregateMetrics: [{
+    metricKey: 'rmsAmplitudeDelta',
+    unit: 'FS',
+    comparedPairCount: 1,
+    missingValueCount: 0,
+    meanDifference: 0.05,
+    medianDifference: 0.05,
+    minimumDifference: 0.05,
+    maximumDifference: 0.05,
+    spread: 0,
+  }],
+  methods: [{
+    metricKey: 'rmsAmplitudeDelta',
+    label: 'RMS amplitude',
+    unit: 'FS',
+    methodId: 'normalized_rms_amplitude',
+    methodVersion: '1',
+    definition: 'Square root of the mean squared normalized decoded samples.',
+  }],
+  limitations: ['Digital amplitude is not calibrated physical SPL.'],
+  provenance: compatibilityEvidence.provenance,
+}
+
 describe('InvestigationReviewPage', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -91,6 +137,22 @@ describe('InvestigationReviewPage', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'E-01' })[0])
     expect(evidenceCard).toHaveFocus()
+  })
+
+  it('renders backend level and dynamics values and focuses E-02 citations', async () => {
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(createInvestigationFixture({
+      status: 'completed',
+      compatibilityEvidence,
+      levelDynamicsEvidence,
+    }))
+
+    render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
+
+    const card = await screen.findByRole('article', { name: 'How do aligned digital levels differ?' })
+    expect(screen.getAllByText('0.0500 FS').length).toBeGreaterThan(0)
+    expect(screen.getByText(/normalized_rms_amplitude@1/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /level and dynamics/i }))
+    expect(card).toHaveFocus()
   })
 
   it('distinguishes loading from a retryable missing-evidence failure', async () => {

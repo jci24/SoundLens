@@ -66,6 +66,10 @@ const InvestigationRunPage = () => {
   }
 
   const currentActivity = activity.at(-1)
+  const plannedStepCount = investigation?.plan?.steps.length ?? 1
+  const completedStepCount = new Set(
+    activity.flatMap((event) => event.status === 'completed' ? event.evidenceIds : [])
+  ).size
 
   return (
     <main className="investigation-workflow investigation-workflow--run">
@@ -101,9 +105,11 @@ const InvestigationRunPage = () => {
             )}
             <span>{status === 'loading' ? 'Preparing approved run' : status === 'running' ? 'Execution in progress' : status}</span>
           </div>
-          <span className="investigation-workflow__status">{investigation?.plan?.steps.length ?? 1} planned step</span>
+          <span className="investigation-workflow__status">
+            {completedStepCount}/{plannedStepCount} planned {plannedStepCount === 1 ? 'step' : 'steps'}
+          </span>
         </div>
-        <progress max={1} value={status === 'cancelled' ? 0 : undefined}>
+        <progress max={plannedStepCount} value={status === 'running' ? completedStepCount : status === 'cancelled' ? completedStepCount : undefined}>
           {status === 'cancelled' ? 'Cancelled' : 'In progress'}
         </progress>
         <p>{currentActivity?.action ?? 'Validating the approved revision and evidence scope.'}</p>

@@ -12,6 +12,7 @@ public sealed class InvestigationPlanContractTests
               "objective": "Establish whether the recordings can be compared safely.",
               "stepTitle": "Check comparison integrity",
               "stepPurpose": "Review compatibility and provenance before interpreting differences.",
+              "capabilityIds": ["comparison_integrity"],
               "limitations": ["Acceptance remains an engineer decision."]
             }
             """);
@@ -31,6 +32,7 @@ public sealed class InvestigationPlanContractTests
               "objective": "Compare the files.",
               "stepTitle": "Run everything",
               "stepPurpose": "Do work.",
+              "capabilityIds": ["comparison_integrity"],
               "limitations": [],
               "pass": true
             }
@@ -48,11 +50,46 @@ public sealed class InvestigationPlanContractTests
               "objective": "{{objective}}",
               "stepTitle": "Check comparison integrity",
               "stepPurpose": "Review compatibility evidence.",
+              "capabilityIds": ["comparison_integrity"],
               "limitations": []
             }
             """;
 
         Assert.Throws<InvalidDataException>(() => OpenAiInvestigationPlanGenerator.Parse(json));
+    }
+
+    [Fact]
+    public void Parser_AcceptsValidatedLevelDynamicsSelection()
+    {
+        var result = OpenAiInvestigationPlanGenerator.Parse("""
+            {
+              "objective": "Compare the target level and dynamics with the reference.",
+              "stepTitle": "Check comparison integrity",
+              "stepPurpose": "Establish a safe evidence scope.",
+              "capabilityIds": ["comparison_integrity", "level_dynamics"],
+              "limitations": ["Digital amplitude is not calibrated physical SPL."]
+            }
+            """);
+
+        var plan = InvestigationPlanFactory.Create(result);
+
+        Assert.Equal(
+            [InvestigationPlanFactory.CompatibilityCapabilityId, InvestigationPlanFactory.LevelDynamicsCapabilityId],
+            plan.Steps.Select(step => step.CapabilityId));
+    }
+
+    [Fact]
+    public void Parser_RejectsUnknownCapability()
+    {
+        Assert.Throws<InvalidDataException>(() => OpenAiInvestigationPlanGenerator.Parse("""
+            {
+              "objective": "Compare the recordings.",
+              "stepTitle": "Check comparison integrity",
+              "stepPurpose": "Establish a safe evidence scope.",
+              "capabilityIds": ["comparison_integrity", "psychoacoustic_quality"],
+              "limitations": []
+            }
+            """));
     }
 
 }

@@ -6,8 +6,9 @@ import {
   approveInvestigationPlan,
   generateInvestigationPlan,
   getCurrentInvestigation,
+  updateInvestigationPlan,
 } from '../services/investigationSession'
-import type { IInvestigationSession } from '../types'
+import type { IInvestigationActivityEvent, IInvestigationSession } from '../types'
 import {
   InvestigationPlanningStatus,
   MINIMUM_PLANNING_DISPLAY_MS,
@@ -20,7 +21,8 @@ const wait = (durationMs: number) =>
 const InvestigationPlanPage = () => {
   const navigate = useNavigate()
   const [investigation, setInvestigation] = useState<IInvestigationSession | null>(null)
-  const [status, setStatus] = useState<'loading' | 'generating' | 'ready' | 'approving' | 'error'>('loading')
+  const [status, setStatus] = useState<'loading' | 'generating' | 'ready' | 'adjusting' | 'approving' | 'error'>('loading')
+  const [planningActivity, setPlanningActivity] = useState<IInvestigationActivityEvent[]>([])
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
@@ -33,7 +35,12 @@ const InvestigationPlanPage = () => {
         if (current.status === 'draft') {
           const startedAt = performance.now()
           setStatus('generating')
-          const planned = await generateInvestigationPlan(current.revision)
+          const planned = await generateInvestigationPlan(
+            current.revision,
+            (activity) => {
+              if (active) setPlanningActivity((events) => [...events, activity])
+            }
+          )
           await wait(Math.max(0, MINIMUM_PLANNING_DISPLAY_MS - (performance.now() - startedAt)))
           if (!active) return
           setInvestigation(planned)
@@ -70,8 +77,31 @@ const InvestigationPlanPage = () => {
     }
   }
 
+  const toggleCapability = async (capabilityId: string, selected: boolean) => {
+    if (!investigation?.plan || capabilityId === 'comparison_integrity') return
+    const capabilityIds = investigation.plan.steps.map((step) => step.capabilityId)
+    const nextCapabilityIds = selected
+      ? [...capabilityIds, capabilityId]
+      : capabilityIds.filter((id) => id !== capabilityId)
+
+    setStatus('adjusting')
+    setError(null)
+    try {
+      const updated = await updateInvestigationPlan(
+        investigation.revision,
+        investigation.plan.fingerprint,
+        nextCapabilityIds
+      )
+      setInvestigation(updated)
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : 'The plan could not be updated.')
+    } finally {
+      setStatus('ready')
+    }
+  }
+
   if (status === 'generating') {
-    return <InvestigationPlanningStatus />
+    return <InvestigationPlanningStatus activity={planningActivity} />
   }
 
   if (status === 'loading') {
@@ -129,10 +159,26 @@ const InvestigationPlanPage = () => {
         <div className="investigation-workflow__section-heading">
           <div>
             <p className="investigation-workflow__eyebrow">Proposed sequence</p>
-            <h2 id="plan-steps-heading">{investigation.plan.steps.length} validated {investigation.plan.steps.length === 1 ? 'capability' : 'capabilities'} available</h2>
+            <h2 id="plan-steps-heading">{investigation.plan.steps.length} validated {investigation.plan.steps.length === 1 ? 'capability' : 'capabilities'} selected</h2>
           </div>
           <p><FileCheck2 aria-hidden="true" size={14} />Deterministic evidence only</p>
         </div>
+        <fieldset className="investigation-workflow__capability-controls">
+          <legend>Evidence scope</legend>
+          <label>
+            <input checked disabled type="checkbox" />
+            <span><strong>Comparison integrity</strong><small>Required safety and provenance step</small></span>
+          </label>
+          <label>
+            <input
+              checked={investigation.plan.steps.some((step) => step.capabilityId === 'level_dynamics')}
+              disabled={status === 'adjusting'}
+              onChange={(event) => void toggleCapability('level_dynamics', event.target.checked)}
+              type="checkbox"
+            />
+            <span><strong>Level and dynamics</strong><small>Peak, RMS, crest factor, and clipping</small></span>
+          </label>
+        </fieldset>
         <ol>
           {investigation.plan.steps.map((step, index) => (
             <li className="investigation-workflow__plan-card" key={step.stepId}>
@@ -183,8 +229,8 @@ const InvestigationPlanPage = () => {
             Approval is bound to revision {investigation.revision} and fingerprint <span className="sl-data">{investigation.plan.fingerprint.slice(0, 18)}…</span>
           </p>
           {investigation.status === 'plan_ready' ? (
-            <Button disabled={status === 'approving'} onClick={approve}>
-              {status === 'approving' ? 'Approving…' : 'Approve and run'}
+            <Button disabled={status === 'approving' || status === 'adjusting'} onClick={approve}>
+              {status === 'approving' ? 'Approving…' : status === 'adjusting' ? 'Updating plan…' : 'Approve and run'}
             </Button>
           ) : investigation.status === 'approved' ? (
             <Button onClick={() => navigate('/investigations/current/run')}>Continue to run</Button>

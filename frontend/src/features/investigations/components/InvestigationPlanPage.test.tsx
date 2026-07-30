@@ -5,6 +5,7 @@ import {
   approveInvestigationPlan,
   generateInvestigationPlan,
   getCurrentInvestigation,
+  updateInvestigationPlan,
 } from '../services/investigationSession'
 import { createInvestigationFixture } from '../testFixtures'
 import { InvestigationPlanPage } from './InvestigationPlanPage'
@@ -13,6 +14,7 @@ vi.mock('../services/investigationSession', () => ({
   getCurrentInvestigation: vi.fn(),
   generateInvestigationPlan: vi.fn(),
   approveInvestigationPlan: vi.fn(),
+  updateInvestigationPlan: vi.fn(),
 }))
 
 const renderPage = () => render(
@@ -46,8 +48,8 @@ describe('InvestigationPlanPage', () => {
       { name: 'Review the proposed investigation plan' },
       { timeout: 2500 }
     )).toBeInTheDocument()
-    expect(generateInvestigationPlan).toHaveBeenCalledWith(1)
-    expect(screen.getByText('Comparison integrity')).toBeInTheDocument()
+    expect(generateInvestigationPlan).toHaveBeenCalledWith(1, expect.any(Function))
+    expect(screen.getAllByText('Comparison integrity')).toHaveLength(2)
     expect(screen.queryByText('Why is only one step proposed?')).not.toBeInTheDocument()
     expect(screen.getByText(/approval is bound to revision 2/i)).toBeInTheDocument()
     fireEvent.click(screen.getByText('Method, evidence, and completion details'))
@@ -56,6 +58,47 @@ describe('InvestigationPlanPage', () => {
 
     await waitFor(() => expect(approveInvestigationPlan).toHaveBeenCalledWith(2, 'sha256:plan'))
     expect(await screen.findByText('Run route')).toBeInTheDocument()
+  })
+
+  it('lets the engineer add a backend-validated optional capability', async () => {
+    const planned = createInvestigationFixture()
+    const updated = createInvestigationFixture({
+      revision: 3,
+      plan: {
+        ...planned.plan!,
+        fingerprint: 'sha256:updated',
+        steps: [
+          ...planned.plan!.steps,
+          {
+            stepId: 'step-2',
+            order: 2,
+            title: 'Compare level and dynamics',
+            purpose: 'Measure aligned digital evidence.',
+            capabilityId: 'level_dynamics',
+            capabilityLabel: 'Level and dynamics',
+            requiredEvidence: ['aligned_signals'],
+            completionCriteria: ['Evidence is available.'],
+            costClass: 'bounded',
+            requiresApproval: true,
+          },
+        ],
+      },
+    })
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(planned)
+    vi.mocked(updateInvestigationPlan).mockResolvedValue(updated)
+
+    renderPage()
+
+    const toggle = await screen.findByRole('checkbox', { name: /level and dynamics/i })
+    fireEvent.click(toggle)
+
+    await waitFor(() => expect(updateInvestigationPlan).toHaveBeenCalledWith(
+      2,
+      'sha256:plan',
+      ['comparison_integrity', 'level_dynamics']
+    ))
+    expect(await screen.findByText('Compare level and dynamics')).toBeInTheDocument()
+    expect(screen.getByText(/2 validated capabilities selected/i)).toBeInTheDocument()
   })
 
   it('shows missing AI configuration as a retryable error', async () => {

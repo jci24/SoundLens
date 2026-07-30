@@ -11,4 +11,5 @@ public sealed record GeneratedInvestigationPlan(
     string Objective,
     string StepTitle,
     string StepPurpose,
+    IReadOnlyList<string> CapabilityIds,
     IReadOnlyList<string> Limitations);
