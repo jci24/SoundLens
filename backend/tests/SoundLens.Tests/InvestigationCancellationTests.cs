@@ -50,6 +50,7 @@ public sealed class InvestigationCancellationTests
             null,
             null,
             null,
+            null,
             null));
         var alignmentService = new SignalAlignmentService();
         var provenanceService = new RecordingComparisonProvenanceService();

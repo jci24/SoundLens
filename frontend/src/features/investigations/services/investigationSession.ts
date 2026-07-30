@@ -8,6 +8,7 @@ import type {
   IInvestigationWaveformEvidence,
   ITimeWaveformResponse,
   IPutInvestigationRequest,
+  TInvestigationVerdict,
 } from '../types'
 
 const readError = async (response: Response, fallback: string) => {
@@ -175,6 +176,55 @@ export const approveInvestigationPlan = async (
   '/api/investigations/current/approve',
   { revision, planFingerprint }
 )
+
+export const putInvestigationReview = async (
+  revision: number,
+  verdict: TInvestigationVerdict,
+  reviewerNote: string
+): Promise<IInvestigationSession> => {
+  const response = await fetch(`${API_BASE_URL}/api/investigations/current/review`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ revision, verdict, reviewerNote }),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response, 'The engineer review could not be saved.'))
+  }
+  return response.json() as Promise<IInvestigationSession>
+}
+
+export interface IInvestigationDownload {
+  fileName: string
+  blob: Blob
+}
+
+export const exportInvestigationMarkdown = async (): Promise<IInvestigationDownload> => {
+  const response = await fetch(`${API_BASE_URL}/api/investigations/current/export/markdown`)
+  if (!response.ok) {
+    throw new Error(await readError(response, 'The Markdown report could not be exported.'))
+  }
+  const payload = await response.json() as { fileName: string; markdown: string }
+  return {
+    fileName: payload.fileName,
+    blob: new Blob([payload.markdown], { type: 'text/markdown;charset=utf-8' }),
+  }
+}
+
+export const exportInvestigationPdf = async (): Promise<IInvestigationDownload> => {
+  const response = await fetch(`${API_BASE_URL}/api/investigations/current/export/pdf`)
+  if (!response.ok) {
+    throw new Error(await readError(response, 'The PDF report could not be exported.'))
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const encodedName = disposition.match(/filename\\*=UTF-8''([^;]+)/i)?.[1]
+  const plainName = disposition.match(/filename="?([^";]+)"?/i)?.[1]
+  return {
+    fileName: encodedName
+      ? decodeURIComponent(encodedName)
+      : plainName ?? 'soundlens-investigation.pdf',
+    blob: await response.blob(),
+  }
+}
 
 export const streamInvestigationRun = async (
   revision: number,

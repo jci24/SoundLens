@@ -10,6 +10,7 @@ using SoundLens.Api.Features.Investigations.Common;
 using SoundLens.Api.Features.Investigations.Endpoints;
 using SoundLens.Api.Features.Spectra.Common;
 using SoundLens.Api.Features.Waveforms.Common;
+using UglyToad.PdfPig;
 
 namespace SoundLens.Tests;
 
@@ -411,6 +412,104 @@ public sealed class InvestigationCompatibilityLoopTests
             Assert.Single(result.GroundedFindings.NextActions);
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Contains("AI interpretation", StringComparison.Ordinal));
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
+    [Fact]
+    public async Task EngineerReview_AndExports_ReconstructCurrentEvidence()
+    {
+        await using var factory = CreateFactory(new FixedPlanGenerator());
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(16, 16);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var planned = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+            var approved = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/approve",
+                new
+                {
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint
+                });
+            var runResponse = await client.PostAsJsonAsync(
+                "/api/investigations/current/run",
+                new
+                {
+                    revision = approved.Revision,
+                    planFingerprint = approved.Plan!.Fingerprint
+                });
+            runResponse.EnsureSuccessStatusCode();
+            var awaitingReview = ReadEnvelopes(await runResponse.Content.ReadAsStringAsync())
+                .Single(envelope => envelope.EventType == "result").Investigation!;
+
+            var noDecisionExport = await client.GetFromJsonAsync<InvestigationMarkdownExportResponse>(
+                "/api/investigations/current/export/markdown");
+            Assert.Contains("- Decision: No decision", noDecisionExport!.Markdown);
+            Assert.Contains("### E-01 — Comparison integrity", noDecisionExport.Markdown);
+            Assert.Contains("AI selected, backend rendered", noDecisionExport.Markdown);
+
+            var invalidReview = await client.PutAsJsonAsync(
+                "/api/investigations/current/review",
+                new
+                {
+                    revision = awaitingReview.Revision,
+                    verdict = "pass",
+                    reviewerNote = "Invalid automatic outcome."
+                });
+            Assert.Equal(HttpStatusCode.BadRequest, invalidReview.StatusCode);
+
+            var reviewed = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/review",
+                new
+                {
+                    revision = awaitingReview.Revision,
+                    verdict = InvestigationVerdicts.Accept,
+                    reviewerNote = "Reviewed against the external release criterion."
+                },
+                HttpMethod.Put);
+            Assert.Equal(InvestigationStatuses.Completed, reviewed.Status);
+            Assert.Equal(InvestigationVerdicts.Accept, reviewed.Review!.Verdict);
+
+            var staleReview = await client.PutAsJsonAsync(
+                "/api/investigations/current/review",
+                new
+                {
+                    revision = awaitingReview.Revision,
+                    verdict = InvestigationVerdicts.Reject,
+                    reviewerNote = "Stale."
+                });
+            Assert.Equal(HttpStatusCode.Conflict, staleReview.StatusCode);
+
+            var markdown = await client.GetFromJsonAsync<InvestigationMarkdownExportResponse>(
+                "/api/investigations/current/export/markdown");
+            Assert.Contains("- Decision: Accept", markdown!.Markdown);
+            Assert.Contains("Reviewed against the external release criterion.", markdown.Markdown);
+            Assert.Contains(reviewed.Plan!.Fingerprint, markdown.Markdown);
+            Assert.All(reviewed.EvidenceReferences, reference =>
+                Assert.Contains(reference.ProvenanceFingerprint, markdown.Markdown));
+
+            var pdfResponse = await client.GetAsync("/api/investigations/current/export/pdf");
+            pdfResponse.EnsureSuccessStatusCode();
+            Assert.Equal("application/pdf", pdfResponse.Content.Headers.ContentType?.MediaType);
+            var pdf = await pdfResponse.Content.ReadAsByteArrayAsync();
+            using var document = PdfDocument.Open(pdf);
+            var text = string.Join("\n", document.GetPages().Select(page => page.Text));
+            var compactText = text.Replace(" ", string.Empty, StringComparison.Ordinal);
+            Assert.Contains("SoundLensaudio-verificationinvestigation", compactText);
+            Assert.Contains("Verdict:Accept", compactText);
+            Assert.Contains("E-01", compactText);
+            Assert.Contains("Reviewedagainsttheexternalreleasecriterion.", compactText);
         }
         finally
         {

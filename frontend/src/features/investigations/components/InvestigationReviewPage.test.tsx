@@ -2,9 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  exportInvestigationMarkdown,
+  exportInvestigationPdf,
   getCurrentInvestigation,
   getInvestigationSpectrum,
   getInvestigationWaveform,
+  putInvestigationReview,
 } from '../services/investigationSession'
 import { createInvestigationFixture } from '../testFixtures'
 import type {
@@ -19,6 +22,9 @@ vi.mock('../services/investigationSession', () => ({
   getCurrentInvestigation: vi.fn(),
   getInvestigationSpectrum: vi.fn(),
   getInvestigationWaveform: vi.fn(),
+  putInvestigationReview: vi.fn(),
+  exportInvestigationMarkdown: vi.fn(),
+  exportInvestigationPdf: vi.fn(),
 }))
 
 const compatibilityEvidence: IInvestigationCompatibilityEvidence = {
@@ -178,7 +184,8 @@ describe('InvestigationReviewPage', () => {
     expect(screen.getByText(/must not be interpreted as physical SPL/i)).toBeInTheDocument()
     expect(screen.getByText(/no decision recorded/i)).toBeInTheDocument()
     expect(screen.getByText(/grounded AI interpretation is not available/i)).toBeInTheDocument()
-    expect(screen.getByText(/verdict and report/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /verdict and report/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /save engineer review/i })).toBeInTheDocument()
     expect(screen.queryByText(/target passes/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /expert evidence/i })).not.toBeInTheDocument()
   })
@@ -261,6 +268,70 @@ describe('InvestigationReviewPage', () => {
     expect(screen.getByRole('heading', { name: 'Not generated' })).toBeInTheDocument()
     expect(screen.getAllByText(/AI interpretation was unavailable or invalid/i).length).toBeGreaterThan(0)
     expect(screen.getByText('Review the measured evidence before deciding.')).toBeInTheDocument()
+  })
+
+  it('saves the engineer-owned verdict with the current revision', async () => {
+    const awaiting = createInvestigationFixture({
+      revision: 14,
+      status: 'awaiting_approval',
+      compatibilityEvidence,
+    })
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(awaiting)
+    vi.mocked(putInvestigationReview).mockResolvedValue(createInvestigationFixture({
+      ...awaiting,
+      revision: 15,
+      status: 'completed',
+      review: {
+        verdict: 'needs_investigation',
+        reviewerNote: 'Repeat under the controlled thermal condition.',
+      },
+    }))
+
+    render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
+
+    await screen.findByRole('heading', { name: 'Investigation evidence' })
+    fireEvent.change(screen.getByLabelText('Verdict'), {
+      target: { value: 'needs_investigation' },
+    })
+    fireEvent.change(screen.getByLabelText('Reviewer note'), {
+      target: { value: 'Repeat under the controlled thermal condition.' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save engineer review' }))
+
+    await waitFor(() => expect(putInvestigationReview).toHaveBeenCalledWith(
+      14,
+      'needs_investigation',
+      'Repeat under the controlled thermal condition.'
+    ))
+    expect(await screen.findByText(/Engineer verdict: Needs investigation/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Review saved' })).toBeInTheDocument()
+  })
+
+  it('downloads backend-produced Markdown and PDF reports', async () => {
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(completedInvestigation)
+    vi.mocked(exportInvestigationMarkdown).mockResolvedValue({
+      fileName: 'investigation.md',
+      blob: new Blob(['# report'], { type: 'text/markdown' }),
+    })
+    vi.mocked(exportInvestigationPdf).mockResolvedValue({
+      fileName: 'investigation.pdf',
+      blob: new Blob(['pdf'], { type: 'application/pdf' }),
+    })
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report')
+    const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+
+    render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
+    await screen.findByRole('heading', { name: 'Investigation evidence' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Markdown' }))
+    await waitFor(() => expect(exportInvestigationMarkdown).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: 'PDF' }))
+    await waitFor(() => expect(exportInvestigationPdf).toHaveBeenCalledTimes(1))
+
+    expect(createObjectUrl).toHaveBeenCalledTimes(2)
+    expect(click).toHaveBeenCalledTimes(2)
+    expect(revokeObjectUrl).toHaveBeenCalledTimes(2)
   })
 
   it('renders backend level and dynamics values and focuses E-02 citations', async () => {

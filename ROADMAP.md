@@ -4,7 +4,7 @@ Last updated: 2026-07-30
 
 ## Current Milestone: Complete the Credible MVP
 
-Status: grounded findings shipped; engineer verdict, export, and hardening remain.
+Status: investigation loop and report package shipped; hardening remains.
 
 Shipped:
 
@@ -16,6 +16,7 @@ Shipped:
 - responsive multi-evidence Results workspace with `E-01` through optional `E-04`
 - backend-validated capability toggles and safe execution order
 - deterministic observations and evidence-linked grounded AI synthesis with fail-closed fallback
+- session-scoped engineer verdict plus backend-reconstructed Markdown and PDF export
 - retirement of the competing legacy frontend
 
 Validation gate:
@@ -27,8 +28,6 @@ Validation gate:
 
 ## Remaining Credible-MVP Work
 
-- session-scoped engineer verdict and note
-- backend-reconstructed Markdown and PDF investigation reports
 - multi-step progress, partial-evidence, responsive, evaluation, and documentation hardening
 
 ## Later Workflow Candidates

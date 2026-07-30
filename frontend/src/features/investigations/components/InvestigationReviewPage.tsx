@@ -1,9 +1,15 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, CircleHelp, FileAudio, FileSearch, Link2, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleHelp, Download, FileAudio, FileSearch, Link2, Save, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../../components/ui/button'
-import { getCurrentInvestigation } from '../services/investigationSession'
-import type { IInvestigationSession } from '../types'
+import {
+  exportInvestigationMarkdown,
+  exportInvestigationPdf,
+  getCurrentInvestigation,
+  putInvestigationReview,
+} from '../services/investigationSession'
+import type { IInvestigationDownload } from '../services/investigationSession'
+import type { IInvestigationSession, TInvestigationVerdict } from '../types'
 import { InvestigationSpectrumChart } from './InvestigationSpectrumChart'
 import { InvestigationWaveformChart } from './InvestigationWaveformChart'
 import './InvestigationReviewPage.scss'
@@ -24,11 +30,23 @@ const metricLabels: Record<string, string> = {
 const formatMetric = (value: number, unit: string) =>
   `${Number.isInteger(value) ? value : value.toFixed(4)} ${unit}`
 
+const verdictLabels: Record<TInvestigationVerdict, string> = {
+  accept: 'Accept',
+  needs_investigation: 'Needs investigation',
+  reject: 'Reject',
+  no_decision: 'No decision',
+}
+
 const InvestigationReviewPage = () => {
   const [investigation, setInvestigation] = useState<IInvestigationSession | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [verdict, setVerdict] = useState<TInvestigationVerdict>('no_decision')
+  const [reviewerNote, setReviewerNote] = useState('')
+  const [reviewStatus, setReviewStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [exportStatus, setExportStatus] = useState<'idle' | 'markdown' | 'pdf' | 'error'>('idle')
+  const [reviewError, setReviewError] = useState<string | null>(null)
   const evidenceRef = useRef<HTMLElement | null>(null)
   const dynamicsRef = useRef<HTMLElement | null>(null)
   const waveformRef = useRef<HTMLElement | null>(null)
@@ -43,6 +61,8 @@ const InvestigationReviewPage = () => {
           throw new Error('Compatibility evidence is not available for review.')
         }
         setInvestigation(current)
+        setVerdict(current.review?.verdict ?? 'no_decision')
+        setReviewerNote(current.review?.reviewerNote ?? '')
         setStatus('ready')
       })
       .catch((caughtError) => {
@@ -71,6 +91,47 @@ const InvestigationReviewPage = () => {
           : evidenceRef.current
     target?.focus({ preventScroll: true })
     target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
+
+  const saveReview = async () => {
+    if (!investigation) return
+    setReviewStatus('saving')
+    setReviewError(null)
+    try {
+      const updated = await putInvestigationReview(
+        investigation.revision,
+        verdict,
+        reviewerNote
+      )
+      setInvestigation(updated)
+      setReviewStatus('saved')
+    } catch (caughtError) {
+      setReviewError(caughtError instanceof Error ? caughtError.message : 'The engineer review could not be saved.')
+      setReviewStatus('error')
+    }
+  }
+
+  const download = (artifact: IInvestigationDownload) => {
+    const url = URL.createObjectURL(artifact.blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = artifact.fileName
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const exportReport = async (format: 'markdown' | 'pdf') => {
+    setExportStatus(format)
+    setReviewError(null)
+    try {
+      download(format === 'markdown'
+        ? await exportInvestigationMarkdown()
+        : await exportInvestigationPdf())
+      setExportStatus('idle')
+    } catch (caughtError) {
+      setReviewError(caughtError instanceof Error ? caughtError.message : 'The report could not be exported.')
+      setExportStatus('error')
+    }
   }
 
   if (status === 'loading') {
@@ -115,7 +176,9 @@ const InvestigationReviewPage = () => {
             {statusIcon(evidence.status)}
             Evidence {evidence.status}
           </span>
-          <span>No decision recorded</span>
+          <span>{investigation.review
+            ? `Engineer verdict: ${verdictLabels[investigation.review.verdict]}`
+            : 'No decision recorded'}</span>
         </div>
       </header>
 
@@ -495,11 +558,61 @@ const InvestigationReviewPage = () => {
             </ul>
           </section>
 
-          <section className="investigation-results__future">
+          <section className="investigation-results__review">
             <ShieldCheck aria-hidden="true" size={16} />
             <div>
+              <p className="investigation-results__eyebrow">Engineer-owned</p>
               <h2>Verdict and report</h2>
-              <p>Not available in this MVP slice. The engineer remains the decision owner.</p>
+              <label htmlFor="investigation-verdict">Verdict</label>
+              <select
+                id="investigation-verdict"
+                onChange={(event) => {
+                  setVerdict(event.target.value as TInvestigationVerdict)
+                  setReviewStatus('idle')
+                }}
+                value={verdict}
+              >
+                <option value="no_decision">No decision</option>
+                <option value="accept">Accept</option>
+                <option value="needs_investigation">Needs investigation</option>
+                <option value="reject">Reject</option>
+              </select>
+              <label htmlFor="investigation-review-note">Reviewer note</label>
+              <textarea
+                id="investigation-review-note"
+                maxLength={2000}
+                onChange={(event) => {
+                  setReviewerNote(event.target.value)
+                  setReviewStatus('idle')
+                }}
+                placeholder="Optional rationale, external criterion, or unresolved question"
+                rows={4}
+                value={reviewerNote}
+              />
+              <Button disabled={reviewStatus === 'saving'} onClick={saveReview}>
+                <Save aria-hidden="true" />
+                {reviewStatus === 'saving' ? 'Saving…' : reviewStatus === 'saved' ? 'Review saved' : 'Save engineer review'}
+              </Button>
+              <div className="investigation-results__exports">
+                <Button
+                  disabled={exportStatus === 'markdown' || exportStatus === 'pdf'}
+                  onClick={() => exportReport('markdown')}
+                  variant="outline"
+                >
+                  <Download aria-hidden="true" />
+                  {exportStatus === 'markdown' ? 'Preparing…' : 'Markdown'}
+                </Button>
+                <Button
+                  disabled={exportStatus === 'markdown' || exportStatus === 'pdf'}
+                  onClick={() => exportReport('pdf')}
+                  variant="outline"
+                >
+                  <Download aria-hidden="true" />
+                  {exportStatus === 'pdf' ? 'Preparing…' : 'PDF'}
+                </Button>
+              </div>
+              <p>Exports use current backend evidence. AI interpretation is labelled separately from measured findings.</p>
+              {reviewError && <p className="investigation-results__review-error" role="alert">{reviewError}</p>}
             </div>
           </section>
 

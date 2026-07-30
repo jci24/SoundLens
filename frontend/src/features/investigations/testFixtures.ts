@@ -66,5 +66,6 @@ export const createInvestigationFixture = (
   waveformEvidence: null,
   spectrumEvidence: null,
   groundedFindings: null,
+  review: null,
   ...overrides,
 })

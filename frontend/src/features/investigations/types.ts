@@ -44,6 +44,7 @@ export interface IInvestigationSession {
   waveformEvidence: IInvestigationWaveformEvidence | null
   spectrumEvidence: IInvestigationSpectrumEvidence | null
   groundedFindings: IInvestigationGroundedFindings | null
+  review: IInvestigationReview | null
 }
 
 export interface IInvestigationPlan {
@@ -247,6 +248,17 @@ export interface IInvestigationGroundedFindings {
   interpretation: IInvestigationFindingStatement[]
   nextActions: IInvestigationFindingStatement[]
   limitations: string[]
+}
+
+export type TInvestigationVerdict =
+  | 'accept'
+  | 'needs_investigation'
+  | 'reject'
+  | 'no_decision'
+
+export interface IInvestigationReview {
+  verdict: TInvestigationVerdict
+  reviewerNote: string | null
 }
 
 export interface IFrequencySpectrumResponse {
