@@ -1,4 +1,4 @@
-import { CheckCircle2, LoaderCircle, OctagonX, Radio } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, LoaderCircle, OctagonX, Radio } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
@@ -66,10 +66,20 @@ const InvestigationRunPage = () => {
   }
 
   const currentActivity = activity.at(-1)
-  const plannedStepCount = investigation?.plan?.steps.length ?? 1
-  const completedStepCount = new Set(
+  const plannedStepCount = investigation?.plan?.steps.length ?? 0
+  const completedEvidenceCount = new Set(
     activity.flatMap((event) => event.status === 'completed' ? event.evidenceIds : [])
   ).size
+  const skippedStepCount = activity.filter((event) => event.status === 'skipped').length
+  const settledStepCount = Math.min(
+    plannedStepCount,
+    completedEvidenceCount + skippedStepCount
+  )
+  const isSynthesisPhase = Boolean(currentActivity) && (
+    currentActivity!.action.toLowerCase().includes('interpretation') ||
+    currentActivity!.action.toLowerCase().includes('synthesis') ||
+    currentActivity!.action.toLowerCase().includes('structured evidence')
+  )
 
   return (
     <main className="investigation-workflow investigation-workflow--run">
@@ -103,13 +113,22 @@ const InvestigationRunPage = () => {
             ) : (
               <Radio aria-hidden="true" />
             )}
-            <span>{status === 'loading' ? 'Preparing approved run' : status === 'running' ? 'Execution in progress' : status}</span>
+            <span>{status === 'loading'
+              ? 'Preparing approved run'
+              : status === 'running'
+                ? isSynthesisPhase ? 'AI synthesis preparation' : 'Deterministic execution'
+                : status}</span>
           </div>
           <span className="investigation-workflow__status">
-            {completedStepCount}/{plannedStepCount} planned {plannedStepCount === 1 ? 'step' : 'steps'}
+            {plannedStepCount === 0
+              ? 'Resolving approved scope'
+              : `${settledStepCount}/${plannedStepCount} planned ${plannedStepCount === 1 ? 'step' : 'steps'}`}
           </span>
         </div>
-        <progress max={plannedStepCount} value={status === 'running' ? completedStepCount : status === 'cancelled' ? completedStepCount : undefined}>
+        <progress
+          max={Math.max(plannedStepCount, 1)}
+          value={plannedStepCount > 0 && (status === 'running' || status === 'cancelled') ? settledStepCount : undefined}
+        >
           {status === 'cancelled' ? 'Cancelled' : 'In progress'}
         </progress>
         <p>{currentActivity?.action ?? 'Validating the approved revision and evidence scope.'}</p>
@@ -129,6 +148,7 @@ const InvestigationRunPage = () => {
             <li key={`${event.sequence}-${event.status}`}>
               <span className={`investigation-workflow__status investigation-workflow__status--${event.status}`}>
                 {event.status === 'completed' && <CheckCircle2 aria-hidden="true" size={11} />}
+                {event.status === 'skipped' && <AlertTriangle aria-hidden="true" size={11} />}
                 {event.status}
               </span>
               <div>
@@ -145,7 +165,9 @@ const InvestigationRunPage = () => {
       {error && <div className="investigation-workflow__error" role="alert">{error}</div>}
       {status === 'cancelled' && (
         <div className="investigation-workflow__limitations" role="status">
-          No compatibility evidence was produced. Return to the plan after the backend records cancellation.
+          {settledStepCount > 0
+            ? `${settledStepCount} planned ${settledStepCount === 1 ? 'step was' : 'steps were'} settled before cancellation. Completed evidence remains available in the temporary investigation.`
+            : 'No evidence was completed before cancellation. Return to the plan after the backend records cancellation.'}
         </div>
       )}
       <footer className="investigation-workflow__footer">

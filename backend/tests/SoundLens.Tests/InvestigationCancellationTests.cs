@@ -10,6 +10,51 @@ namespace SoundLens.Tests;
 public sealed class InvestigationCancellationTests
 {
     [Fact]
+    public void Store_RejectsLateExecutionUpdateAfterCancellationRevision()
+    {
+        var store = new InMemoryInvestigationSessionStore();
+        var plan = InvestigationPlanFactory.Create(new GeneratedInvestigationPlan(
+            "Check compatibility.",
+            "Check comparison integrity",
+            "Review compatibility evidence.",
+            [InvestigationPlanFactory.CompatibilityCapabilityId],
+            []));
+        var running = store.Replace(new InvestigationSession(
+            "inv_cancel_race",
+            0,
+            InvestigationStatuses.Running,
+            "Can these files be compared?",
+            new InvestigationRecording("reference", "reference.wav", 1, 1, 48000, 1, "mono"),
+            new InvestigationRecording("target", "target.wav", 1, 1, 48000, 1, "mono"),
+            new InvestigationContext(null, null, null, null, null),
+            plan,
+            [new InvestigationStepState("step-1", "running", [])],
+            [],
+            [],
+            [],
+            null,
+            null,
+            null,
+            null,
+            null,
+            null));
+
+        var cancelled = store.Update(running.Revision, session => session with
+        {
+            Status = InvestigationStatuses.Cancelled,
+            Steps = [new InvestigationStepState("step-1", "cancelled", [])]
+        });
+
+        Assert.Throws<InvestigationStateException>(() =>
+            store.Update(running.Revision, session => session with
+            {
+                Status = InvestigationStatuses.AwaitingApproval
+            }));
+        Assert.Equal(cancelled, store.Current);
+        Assert.Equal(InvestigationStatuses.Cancelled, store.Current!.Status);
+    }
+
+    [Fact]
     public async Task Executor_RecordsCancellationWithoutEvidence()
     {
         var paths = new[]
