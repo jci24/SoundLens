@@ -1,4 +1,5 @@
 using FastEndpoints;
+using Microsoft.Extensions.Logging;
 using SoundLens.Api.Features.Comparisons.Commands;
 using SoundLens.Api.Features.Comparisons.Common;
 using SoundLens.Api.Features.Import.Common;
@@ -13,7 +14,9 @@ public sealed class InvestigationCompatibilityExecutor(
     RecordingComparisonIntegrityService integrityService,
     RecordingComparisonProvenanceService provenanceService,
     InvestigationSpectrumEvidenceBuilder spectrumEvidenceBuilder,
-    IInvestigationSessionStore investigationStore)
+    IInvestigationSynthesisService synthesisService,
+    IInvestigationSessionStore investigationStore,
+    ILogger<InvestigationCompatibilityExecutor> logger)
 {
     public async Task<InvestigationSession> ExecuteAsync(
         long revision,
@@ -108,6 +111,35 @@ public sealed class InvestigationCompatibilityExecutor(
                 }
             }
 
+            running = StartSynthesis(running.Revision, planFingerprint, onActivity);
+            var observations = InvestigationFindingsBuilder.BuildObserved(running);
+            try
+            {
+                var synthesis = await synthesisService.SynthesizeAsync(running, observations, ct);
+                running = CompleteSynthesis(
+                    running.Revision,
+                    planFingerprint,
+                    observations,
+                    synthesis,
+                    onActivity);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(
+                    "Investigation synthesis fell back after {FailureCategory}.",
+                    SynthesisFailureCategory(exception));
+                running = CompleteSynthesisFallback(
+                    running.Revision,
+                    planFingerprint,
+                    observations,
+                    "AI interpretation was unavailable or did not satisfy the grounded-output contract.",
+                    onActivity);
+            }
+
             return FinishRun(running.Revision, planFingerprint);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -153,7 +185,8 @@ public sealed class InvestigationCompatibilityExecutor(
                 CompatibilityEvidence = null,
                 LevelDynamicsEvidence = null,
                 WaveformEvidence = null,
-                SpectrumEvidence = null
+                SpectrumEvidence = null,
+                GroundedFindings = null
             };
         });
 
@@ -729,11 +762,96 @@ public sealed class InvestigationCompatibilityExecutor(
             };
         });
 
+    private InvestigationSession StartSynthesis(
+        long revision,
+        string planFingerprint,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Prepare evidence-linked interpretation.",
+                "Providing compact structured evidence, methods, and limitations to the synthesis model.",
+                "running",
+                session.EvidenceReferences.Select(reference => reference.EvidenceId).ToArray(),
+                []);
+            onActivity(activity);
+            return session with { Activity = [.. session.Activity, activity] };
+        });
+
+    private InvestigationSession CompleteSynthesis(
+        long revision,
+        string planFingerprint,
+        IReadOnlyList<InvestigationFindingStatement> observations,
+        GeneratedInvestigationSynthesis synthesis,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var evidenceIds = session.EvidenceReferences
+                .Select(reference => reference.EvidenceId)
+                .ToArray();
+            var activity = NewActivity(
+                session,
+                "Make grounded findings available for engineer review.",
+                "Validated evidence citations and bounded AI interpretation.",
+                "completed",
+                evidenceIds,
+                []);
+            onActivity(activity);
+            return session with
+            {
+                Activity = [.. session.Activity, activity],
+                GroundedFindings = new InvestigationGroundedFindings(
+                    "available",
+                    observations,
+                    synthesis.Interpretation,
+                    synthesis.NextActions,
+                    [])
+            };
+        });
+
+    private InvestigationSession CompleteSynthesisFallback(
+        long revision,
+        string planFingerprint,
+        IReadOnlyList<InvestigationFindingStatement> observations,
+        string limitation,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var evidenceIds = session.EvidenceReferences
+                .Select(reference => reference.EvidenceId)
+                .ToArray();
+            var activity = NewActivity(
+                session,
+                "Preserve deterministic findings when AI interpretation is unavailable.",
+                "Completed the investigation with deterministic observations and an explicit interpretation limitation.",
+                "limited",
+                evidenceIds,
+                [limitation]);
+            onActivity(activity);
+            return session with
+            {
+                Activity = [.. session.Activity, activity],
+                Limitations = session.Limitations.Append(limitation)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray(),
+                GroundedFindings = new InvestigationGroundedFindings(
+                    "unavailable",
+                    observations,
+                    [],
+                    [InvestigationFindingsBuilder.BuildFallbackNextAction(session)],
+                    [limitation])
+            };
+        });
+
     private InvestigationSession FinishRun(long revision, string planFingerprint) =>
         investigationStore.Update(revision, session =>
         {
             EnsureRunningPlan(session, planFingerprint);
-            return session with { Status = InvestigationStatuses.Completed };
+            return session with { Status = InvestigationStatuses.AwaitingApproval };
         });
 
     private void TryFinish(
@@ -852,6 +970,35 @@ public sealed class InvestigationCompatibilityExecutor(
             InvalidDataException => exception.Message,
             ArgumentException => exception.Message,
             _ => "The requested evidence could not be produced safely."
+        };
+
+    private static string SynthesisFailureCategory(Exception exception) =>
+        exception switch
+        {
+            InvalidDataException when exception.Message.Contains("not valid JSON", StringComparison.Ordinal) =>
+                "invalid_json",
+            InvalidDataException when exception.Message.Contains("cited evidence", StringComparison.Ordinal) ||
+                                      exception.Message.Contains("citations were invalid", StringComparison.Ordinal) =>
+                "invalid_citation",
+            InvalidDataException when exception.Message.Contains("generated measurement", StringComparison.Ordinal) =>
+                "generated_measurement",
+            InvalidDataException when exception.Message.Contains("sound-pressure or standards", StringComparison.Ordinal) =>
+                "physical_spl_or_standard",
+            InvalidDataException when exception.Message.Contains("causal or perceptual", StringComparison.Ordinal) =>
+                "causal_or_perceptual",
+            InvalidDataException when exception.Message.Contains("pass or fail", StringComparison.Ordinal) =>
+                "pass_fail",
+            InvalidDataException when exception.Message.Contains("acceptance or rejection", StringComparison.Ordinal) =>
+                "accept_reject",
+            InvalidDataException when exception.Message.Contains("verdict", StringComparison.Ordinal) =>
+                "verdict",
+            InvalidDataException when exception.Message.Contains("requirements outcome", StringComparison.Ordinal) =>
+                "requirements_outcome",
+            InvalidDataException when exception.Message.Contains("text was invalid", StringComparison.Ordinal) =>
+                "invalid_text",
+            InvalidDataException => "invalid_shape",
+            InvalidOperationException => "configuration",
+            _ => "provider_or_transport"
         };
 
     private sealed record CompatibilityResult(

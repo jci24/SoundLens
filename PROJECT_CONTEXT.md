@@ -53,6 +53,7 @@ The current session-scoped MVP supports:
 - revision- and fingerprint-bound engineer approval
 - cancellable SSE execution
 - `E-01` compatibility evidence, optional `E-02` peak/RMS/crest-factor/clipping evidence, optional `E-03` backend-computed waveform envelopes, and optional `E-04` relative line spectra
+- backend-generated deterministic observations plus strictly validated, evidence-linked AI interpretation and next actions
 - a prototype-led three-column Results workspace
 
 Investigations and imported audio exist only in the temporary backend session. Backend restart clears them. Raw audio is not sent to the model.
@@ -81,8 +82,8 @@ Do not expand execution beyond validated deterministic methods merely to make th
 
 ## Strategic Risks
 
-- The compatibility-only loop may be too narrow to demonstrate paid value.
-- AI planning may not add enough value until multiple validated capabilities exist.
+- The current evidence set may still be too narrow to demonstrate paid value.
+- Grounded AI synthesis may not save enough review time to justify procurement.
 - Temporary cloud-style handling may conflict with target customers' security constraints.
 - The initial segment hypothesis may not survive direct interviews.
 - A polished evidence interface can imply more scientific certainty than the current method supports.

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -197,6 +197,70 @@ describe('InvestigationReviewPage', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'E-01' })[0])
     expect(evidenceCard).toHaveFocus()
+  })
+
+  it('renders backend grounded findings and focuses their evidence citations', async () => {
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(createInvestigationFixture({
+      status: 'awaiting_approval',
+      compatibilityEvidence,
+      groundedFindings: {
+        synthesisStatus: 'available',
+        observed: [{
+          text: 'Both recordings use the same sample rate.',
+          evidenceIds: ['E-01'],
+        }],
+        interpretation: [{
+          text: 'The structural evidence supports a bounded engineer comparison.',
+          evidenceIds: ['E-01'],
+        }],
+        nextActions: [{
+          text: 'Review the cited limitations before recording a decision.',
+          evidenceIds: ['E-01'],
+        }],
+        limitations: [],
+      },
+    }))
+
+    render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
+
+    const evidenceCard = await screen.findByRole('article', {
+      name: 'Are these recordings structurally comparable?',
+    })
+    expect(screen.getByRole('heading', { name: 'AI synthesis' })).toBeInTheDocument()
+    expect(screen.getByText(/structural evidence supports a bounded engineer comparison/i)).toBeInTheDocument()
+    expect(screen.queryByText('Grounded AI interpretation', { selector: 'li' })).not.toBeInTheDocument()
+
+    const interpretation = screen.getByText(/structural evidence supports/i).closest('li')
+    fireEvent.click(within(interpretation!).getByRole('button', { name: 'E-01' }))
+    expect(evidenceCard).toHaveFocus()
+  })
+
+  it('keeps deterministic observations when synthesis is unavailable', async () => {
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(createInvestigationFixture({
+      status: 'awaiting_approval',
+      compatibilityEvidence,
+      limitations: ['AI interpretation was unavailable or invalid.'],
+      groundedFindings: {
+        synthesisStatus: 'unavailable',
+        observed: [{
+          text: 'Both recordings use the same sample rate.',
+          evidenceIds: ['E-01'],
+        }],
+        interpretation: [],
+        nextActions: [{
+          text: 'Review the measured evidence before deciding.',
+          evidenceIds: ['E-01'],
+        }],
+        limitations: ['AI interpretation was unavailable or invalid.'],
+      },
+    }))
+
+    render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
+
+    expect(await screen.findByText('Both recordings use the same sample rate.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Not generated' })).toBeInTheDocument()
+    expect(screen.getAllByText(/AI interpretation was unavailable or invalid/i).length).toBeGreaterThan(0)
+    expect(screen.getByText('Review the measured evidence before deciding.')).toBeInTheDocument()
   })
 
   it('renders backend level and dynamics values and focuses E-02 citations', async () => {

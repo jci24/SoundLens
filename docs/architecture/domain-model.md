@@ -15,7 +15,7 @@ The active product domain is one temporary audio-verification investigation.
 ### Investigation Session
 
 - One backend-owned, in-memory aggregate.
-- Contains ID, revision, engineering question, optional bounded context, reference and target recording snapshots, status, validated plan, fingerprint, step states, public activity, evidence references, limitations, and optional future review state.
+- Contains ID, revision, engineering question, optional bounded context, reference and target recording snapshots, status, validated plan, fingerprint, step states, public activity, evidence references, limitations, compact evidence/descriptors, grounded findings, and optional future review state.
 - Status is `draft`, `plan_ready`, `approved`, `running`, `awaiting_approval`, `completed`, `cancelled`, or `failed`.
 - Replacing a referenced import invalidates the session. Backend restart clears it.
 
@@ -28,13 +28,13 @@ The active product domain is one temporary audio-verification investigation.
 
 - Generated from the engineering question, optional context, and backend-resolved recording metadata.
 - AI may propose bounded prose; the backend owns capability policy, required evidence, completion criteria, dependencies, cost, approval policy, and validation.
-- The current plan contains exactly one `comparison_integrity` step.
+- The current plan contains required `comparison_integrity` and any backend-validated optional `level_dynamics`, `waveform`, and `spectrum` steps in fixed safe order.
 - A fingerprint covers the validated plan. Approval and execution require the current revision and fingerprint.
 
 ### Investigation Step
 
 - An ordered executable capability with state, declared evidence requirements, completion criteria, limitations, and public activity.
-- The only current capability is `comparison_integrity`.
+- Current capabilities are `comparison_integrity`, `level_dynamics`, `waveform`, and `spectrum`.
 
 ### Compatibility Evidence (`E-01`)
 
@@ -44,7 +44,14 @@ The active product domain is one temporary audio-verification investigation.
 ### Evidence Reference
 
 - A typed identifier connecting plan steps, activity, observations, and citations to backend evidence from the current run.
-- Dense future arrays remain in their feature evidence endpoints rather than being model-authored or copied into the investigation session.
+- Dense waveform and spectrum arrays remain in their feature evidence endpoints rather than being model-authored or copied into the investigation session.
+
+### Grounded Findings
+
+- Deterministic observed statements are derived from completed current-run evidence.
+- AI selects only backend-allowlisted qualitative interpretation and next-action types and cites current-run `E-01` through `E-04`; the backend renders their prose.
+- Unknown types or citations invalidate the whole AI synthesis. Generated measurements, causal or perceptual conclusions, physical-SPL, compliance, pass/fail, and verdict language are not representable in the model contract.
+- Model failure preserves deterministic findings and an explicit limitation.
 
 ### Public Activity Event
 
@@ -71,7 +78,6 @@ The active product domain is one temporary audio-verification investigation.
 
 - additional validated evidence capabilities
 - engineer-selected ROI follow-up
-- grounded AI synthesis over resolved evidence IDs
 - verdict and investigation report
 - persistent project, campaign, run, recipe, and result-set aggregates
 

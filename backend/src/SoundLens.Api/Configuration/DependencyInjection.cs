@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddSingleton<IImportedFileStore, InMemoryImportedFileStore>();
         services.AddSingleton<IInvestigationSessionStore, InMemoryInvestigationSessionStore>();
         services.AddSingleton<IInvestigationPlanGenerator, OpenAiInvestigationPlanGenerator>();
+        services.AddSingleton<IInvestigationSynthesisService, OpenAiInvestigationSynthesisService>();
         services.AddSingleton<InvestigationCompatibilityExecutor>();
         services.AddSingleton<InvestigationSpectrumEvidenceBuilder>();
         services.AddSingleton<IImportedRecordingMetadataReader, WavImportedRecordingMetadataReader>();

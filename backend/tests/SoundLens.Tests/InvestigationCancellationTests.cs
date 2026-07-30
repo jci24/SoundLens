@@ -3,6 +3,7 @@ using SoundLens.Api.Features.Import.Common;
 using SoundLens.Api.Features.Investigations.Common;
 using SoundLens.Api.Features.Spectra.Common;
 using SoundLens.Api.Features.Waveforms.Common;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace SoundLens.Tests;
 
@@ -48,6 +49,7 @@ public sealed class InvestigationCancellationTests
             null,
             null,
             null,
+            null,
             null));
         var alignmentService = new SignalAlignmentService();
         var provenanceService = new RecordingComparisonProvenanceService();
@@ -64,7 +66,9 @@ public sealed class InvestigationCancellationTests
             new RecordingComparisonIntegrityService(),
             provenanceService,
             spectrumBuilder,
-            investigationStore);
+            new UnreachableSynthesisService(),
+            investigationStore,
+            NullLogger<InvestigationCompatibilityExecutor>.Instance);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
@@ -107,5 +111,14 @@ public sealed class InvestigationCancellationTests
             double? endTimeSeconds,
             CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Cancellation should occur before waveform decoding.");
+    }
+
+    private sealed class UnreachableSynthesisService : IInvestigationSynthesisService
+    {
+        public Task<GeneratedInvestigationSynthesis> SynthesizeAsync(
+            InvestigationSession investigation,
+            IReadOnlyList<InvestigationFindingStatement> observations,
+            CancellationToken ct) =>
+            throw new InvalidOperationException("Cancellation should occur before synthesis.");
     }
 }

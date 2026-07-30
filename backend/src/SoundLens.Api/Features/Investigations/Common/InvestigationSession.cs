@@ -162,6 +162,17 @@ public sealed record InvestigationSpectrumFinding(
     string Label,
     string? Detail);
 
+public sealed record InvestigationGroundedFindings(
+    string SynthesisStatus,
+    IReadOnlyList<InvestigationFindingStatement> Observed,
+    IReadOnlyList<InvestigationFindingStatement> Interpretation,
+    IReadOnlyList<InvestigationFindingStatement> NextActions,
+    IReadOnlyList<string> Limitations);
+
+public sealed record InvestigationFindingStatement(
+    string Text,
+    IReadOnlyList<string> EvidenceIds);
+
 public sealed record RecordingPairSnapshot(
     string ReferenceRecordingId,
     string ReferenceFileName,
@@ -205,7 +216,8 @@ public sealed record InvestigationSession(
     InvestigationCompatibilityEvidence? CompatibilityEvidence,
     InvestigationLevelDynamicsEvidence? LevelDynamicsEvidence,
     InvestigationWaveformEvidence? WaveformEvidence,
-    InvestigationSpectrumEvidence? SpectrumEvidence);
+    InvestigationSpectrumEvidence? SpectrumEvidence,
+    InvestigationGroundedFindings? GroundedFindings);
 
 public static class InvestigationStatuses
 {
@@ -213,6 +225,7 @@ public static class InvestigationStatuses
     public const string PlanReady = "plan_ready";
     public const string Approved = "approved";
     public const string Running = "running";
+    public const string AwaitingApproval = "awaiting_approval";
     public const string Completed = "completed";
     public const string Cancelled = "cancelled";
     public const string Failed = "failed";
