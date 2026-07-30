@@ -1,12 +1,28 @@
 # Product Validation
 
-Last updated: 2026-07-22
+Last updated: 2026-07-30
 
 ## Current Validation Hypothesis
 
 The current cross-domain hypothesis is that acoustic product-development engineers repeatedly need to establish whether measurements are comparable, determine what changed and whether it matters, and preserve a reviewable chain from test context and processing decisions to observations and conclusions.
 
 That investigation state may be fragmented across files, specialist tools, scripts, and reports. We do not yet know whether this creates a severe and commercially important problem, which workflow step dominates, or whether one shared product can serve automotive NVH, appliances, electroacoustics, hearing devices, and consultancies.
+
+## Credible-MVP Trial Gate
+
+The validation-ready build is a session-scoped reference-versus-target workflow, not a production or enterprise release. Run 3–5 observed sessions with embedded-DSP or audio-ML verification engineers using non-sensitive files from a recent task.
+
+For each session capture:
+
+- the original question, consequence, and current time/cost
+- whether the AI-selected capabilities matched the engineer's intended evidence
+- which plan toggles the engineer changed and why
+- whether evidence, methods, limitations, and citations were trusted
+- whether the verdict and exported package reduced review or handoff effort
+- file-handling, deployment, procurement, and security blockers
+- willingness to repeat the workflow with another real pair
+
+Do not treat a successful demo, positive reaction, or one requested feature as validation. The next product investment requires repeated evidence across sessions.
 
 Automotive NVH is the leading desk-research segment hypothesis, not a validated market decision. The existing A/B workspace is the smallest inspectable prototype used to test comparison integrity, connected evidence, reviewability, and reuse. See the [cross-domain problem-hypothesis synthesis](research/2026-07-22-problem-hypothesis-synthesis.md).
 
