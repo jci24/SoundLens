@@ -63,5 +63,6 @@ export const createInvestigationFixture = (
   limitations: ['No acceptance threshold was supplied.'],
   compatibilityEvidence: null,
   levelDynamicsEvidence: null,
+  waveformEvidence: null,
   ...overrides,
 })

@@ -1,13 +1,18 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getCurrentInvestigation } from '../services/investigationSession'
+import { getCurrentInvestigation, getInvestigationWaveform } from '../services/investigationSession'
 import { createInvestigationFixture } from '../testFixtures'
-import type { IInvestigationCompatibilityEvidence, IInvestigationLevelDynamicsEvidence } from '../types'
+import type {
+  IInvestigationCompatibilityEvidence,
+  IInvestigationLevelDynamicsEvidence,
+  IInvestigationWaveformEvidence,
+} from '../types'
 import { InvestigationReviewPage } from './InvestigationReviewPage'
 
 vi.mock('../services/investigationSession', () => ({
   getCurrentInvestigation: vi.fn(),
+  getInvestigationWaveform: vi.fn(),
 }))
 
 const compatibilityEvidence: IInvestigationCompatibilityEvidence = {
@@ -104,6 +109,25 @@ const levelDynamicsEvidence: IInvestigationLevelDynamicsEvidence = {
   provenance: compatibilityEvidence.provenance,
 }
 
+const waveformEvidence: IInvestigationWaveformEvidence = {
+  evidenceId: 'E-03',
+  evidenceType: 'waveform',
+  scope: 'full_duration',
+  binCount: 1200,
+  amplitudeUnit: 'normalized_fs',
+  methodId: 'soundlens_min_max_waveform_envelope',
+  methodVersion: '1',
+  signalPairs: [{
+    referenceSignalId: 'reference-channel-1',
+    referenceDisplayName: 'Channel 1',
+    targetSignalId: 'target-channel-1',
+    targetDisplayName: 'Channel 1',
+    durationSeconds: 1,
+  }],
+  limitations: ['Waveform envelopes do not preserve every source sample.'],
+  provenance: compatibilityEvidence.provenance,
+}
+
 describe('InvestigationReviewPage', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -152,6 +176,56 @@ describe('InvestigationReviewPage', () => {
     expect(screen.getAllByText('0.0500 FS').length).toBeGreaterThan(0)
     expect(screen.getByText(/normalized_rms_amplitude@1/i)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /level and dynamics/i }))
+    expect(card).toHaveFocus()
+  })
+
+  it('restores backend waveform bins and focuses E-03 citations', async () => {
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(createInvestigationFixture({
+      status: 'completed',
+      compatibilityEvidence,
+      waveformEvidence,
+    }))
+    vi.mocked(getInvestigationWaveform).mockResolvedValue({
+      requestedBinCount: 1200,
+      failedFiles: [],
+      selectedSignals: [
+        {
+          signalId: 'reference-channel-1',
+          recordingId: 'reference-id',
+          recordingFileName: 'reference.wav',
+          displayName: 'Channel 1',
+          durationSeconds: 1,
+          sampleRate: 48000,
+          channelIndex: 0,
+          amplitudeUnit: 'normalized_fs',
+          isCalibrated: false,
+          bins: [[-0.2, 0.3], [-0.1, 0.2]],
+        },
+        {
+          signalId: 'target-channel-1',
+          recordingId: 'target-id',
+          recordingFileName: 'target.wav',
+          displayName: 'Channel 1',
+          durationSeconds: 1,
+          sampleRate: 48000,
+          channelIndex: 0,
+          amplitudeUnit: 'normalized_fs',
+          isCalibrated: false,
+          bins: [[-0.3, 0.4], [-0.2, 0.1]],
+        },
+      ],
+    })
+
+    render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
+
+    const card = await screen.findByRole('article', {
+      name: 'How do the aligned waveform envelopes compare?',
+    })
+    expect(await screen.findByRole('img', {
+      name: /reference and target normalized waveform envelopes/i,
+    })).toBeInTheDocument()
+    expect(getInvestigationWaveform).toHaveBeenCalledWith(waveformEvidence)
+    fireEvent.click(screen.getByRole('button', { name: /waveform/i }))
     expect(card).toHaveFocus()
   })
 

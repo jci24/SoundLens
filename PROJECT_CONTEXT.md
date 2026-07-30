@@ -48,11 +48,11 @@ The current session-scoped MVP supports:
 - one engineering question
 - exactly one reference WAV and one target WAV
 - optional bounded product, build, firmware, test-condition, and acceptance-criterion context
-- a backend-validated AI plan containing required `comparison_integrity` and optional question-dependent `level_dynamics`
+- a backend-validated AI plan containing required `comparison_integrity` and optional question-dependent `level_dynamics` and `waveform`
 - engineer-controlled backend-defined capability toggles
 - revision- and fingerprint-bound engineer approval
 - cancellable SSE execution
-- `E-01` compatibility evidence and optional `E-02` peak, RMS, crest-factor, and clipping evidence
+- `E-01` compatibility evidence, optional `E-02` peak/RMS/crest-factor/clipping evidence, and optional `E-03` backend-computed waveform envelopes
 - a prototype-led three-column Results workspace
 
 Investigations and imported audio exist only in the temporary backend session. Backend restart clears them. Raw audio is not sent to the model.

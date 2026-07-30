@@ -45,8 +45,8 @@ public sealed class GenerateInvestigationPlanHandler(
                 [
                     new InvestigationActivityEvent(
                         1,
-                        "Prepare a bounded compatibility investigation.",
-                        "AI proposed one backend-validated comparison integrity step.",
+                        "Prepare a bounded evidence investigation.",
+                        $"AI proposed {plan.Steps.Count} backend-validated evidence {(plan.Steps.Count == 1 ? "step" : "steps")}.",
                         "completed",
                         [],
                         generated.Limitations)
@@ -54,7 +54,8 @@ public sealed class GenerateInvestigationPlanHandler(
                 EvidenceReferences = [],
                 Limitations = generated.Limitations,
                 CompatibilityEvidence = null,
-                LevelDynamicsEvidence = null
+                LevelDynamicsEvidence = null,
+                WaveformEvidence = null
             };
         });
     }

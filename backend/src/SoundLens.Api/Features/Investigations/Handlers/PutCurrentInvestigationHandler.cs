@@ -62,7 +62,8 @@ public sealed class PutCurrentInvestigationHandler(
             EvidenceReferences: [],
             Limitations: [],
             CompatibilityEvidence: null,
-            LevelDynamicsEvidence: null);
+            LevelDynamicsEvidence: null,
+            WaveformEvidence: null);
 
         return Task.FromResult(investigationStore.Replace(session));
     }

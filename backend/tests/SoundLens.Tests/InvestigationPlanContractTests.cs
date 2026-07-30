@@ -79,6 +79,26 @@ public sealed class InvestigationPlanContractTests
     }
 
     [Fact]
+    public void Parser_AcceptsValidatedWaveformSelectionInSafeOrder()
+    {
+        var result = OpenAiInvestigationPlanGenerator.Parse("""
+            {
+              "objective": "Compare the target transient timing with the reference.",
+              "stepTitle": "Check comparison integrity",
+              "stepPurpose": "Establish a safe evidence scope.",
+              "capabilityIds": ["waveform", "comparison_integrity"],
+              "limitations": ["Waveform envelopes do not preserve every source sample."]
+            }
+            """);
+
+        var plan = InvestigationPlanFactory.Create(result);
+
+        Assert.Equal(
+            [InvestigationPlanFactory.CompatibilityCapabilityId, InvestigationPlanFactory.WaveformCapabilityId],
+            plan.Steps.Select(step => step.CapabilityId));
+    }
+
+    [Fact]
     public void Parser_RejectsUnknownCapability()
     {
         Assert.Throws<InvalidDataException>(() => OpenAiInvestigationPlanGenerator.Parse("""

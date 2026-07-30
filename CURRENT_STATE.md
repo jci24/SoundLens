@@ -28,12 +28,12 @@ An engineer can:
 - add optional bounded context
 - restore the current temporary investigation
 - request or restore a bounded AI-proposed plan
-- add or remove the backend-defined optional level/dynamics step before approval
+- add or remove backend-defined optional level/dynamics and waveform steps before approval
 - inspect the backend-owned method, evidence requirement, completion criteria, limitations, revision, and fingerprint
 - explicitly approve the exact plan revision and fingerprint
 - observe deterministic execution and public activity over SSE
 - cancel an active run
-- review real `E-01` comparison-integrity evidence and optional `E-02` level/dynamics evidence
+- review real `E-01` comparison-integrity, optional `E-02` level/dynamics, and optional `E-03` waveform evidence
 - navigate to current evidence from evidence citations
 
 The Results workspace has three responsive regions:
@@ -73,6 +73,8 @@ Replacing imported recordings invalidates an investigation that references them.
 Completion means that evidence is available for review. It does not mean the target passed, met a free-text criterion, sounds better, or is perceptually equivalent.
 
 `level_dynamics` is optional and produces `E-02` with aligned peak amplitude, RMS amplitude, crest factor, and clipping sample counts. Units remain normalized full scale, ratio, and samples; differences use the backend-owned compare-A-minus-compare-B convention.
+
+`waveform` is optional and produces `E-03`. The session stores only the approved 1,200-bin full-duration descriptor, aligned signal IDs, method, limitations, and provenance. The Results view restores exact min/max arrays from the existing backend waveform endpoint and maps them into a keyboard-focusable SVG overlay; it does not recompute DSP bins.
 
 ## Safety Boundary
 

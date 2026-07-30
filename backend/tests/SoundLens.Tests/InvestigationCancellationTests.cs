@@ -45,6 +45,7 @@ public sealed class InvestigationCancellationTests
             [],
             [],
             null,
+            null,
             null));
         var executor = new InvestigationCompatibilityExecutor(
             importedStore,

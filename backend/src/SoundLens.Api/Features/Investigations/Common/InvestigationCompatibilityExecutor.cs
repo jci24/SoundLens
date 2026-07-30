@@ -53,6 +53,33 @@ public sealed class InvestigationCompatibilityExecutor(
                 }
             }
 
+            if (running.Plan!.Steps.Any(step =>
+                    step.CapabilityId == InvestigationPlanFactory.WaveformCapabilityId))
+            {
+                running = StartWaveform(running.Revision, planFingerprint, onActivity);
+                try
+                {
+                    var waveform = await BuildWaveformAsync(running, ct);
+                    running = CompleteWaveform(
+                        running.Revision,
+                        planFingerprint,
+                        waveform,
+                        onActivity);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    running = SkipWaveform(
+                        running.Revision,
+                        planFingerprint,
+                        SafeFailure(exception),
+                        onActivity);
+                }
+            }
+
             return FinishRun(running.Revision, planFingerprint);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -96,7 +123,8 @@ public sealed class InvestigationCompatibilityExecutor(
                 Activity = [.. session.Activity, activity],
                 EvidenceReferences = [],
                 CompatibilityEvidence = null,
-                LevelDynamicsEvidence = null
+                LevelDynamicsEvidence = null,
+                WaveformEvidence = null
             };
         });
 
@@ -240,7 +268,9 @@ public sealed class InvestigationCompatibilityExecutor(
             return session with
             {
                 Steps = session.Steps
-                    .Select((step, index) => index == 1 ? step with { Status = "running" } : step)
+                    .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.LevelDynamicsCapabilityId)
+                        ? step with { Status = "running" }
+                        : step)
                     .ToArray(),
                 Activity = [.. session.Activity, activity]
             };
@@ -322,7 +352,7 @@ public sealed class InvestigationCompatibilityExecutor(
             return session with
             {
                 Steps = session.Steps
-                    .Select((step, index) => index == 1
+                    .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.LevelDynamicsCapabilityId)
                         ? step with { Status = "completed", EvidenceIds = ["E-02"] }
                         : step)
                     .ToArray(),
@@ -362,7 +392,210 @@ public sealed class InvestigationCompatibilityExecutor(
             return session with
             {
                 Steps = session.Steps
-                    .Select((step, index) => index == 1 ? step with { Status = "skipped" } : step)
+                    .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.LevelDynamicsCapabilityId)
+                        ? step with { Status = "skipped" }
+                        : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity],
+                Limitations = session.Limitations.Append(limitation)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray()
+            };
+        });
+
+    private InvestigationSession StartWaveform(
+        long revision,
+        string planFingerprint,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Execute the approved time-domain step.",
+                "Computing aligned full-duration waveform envelopes at 1,200 bins.",
+                "running",
+                [],
+                []);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.WaveformCapabilityId)
+                        ? step with { Status = "running" }
+                        : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity]
+            };
+        });
+
+    private async Task<InvestigationWaveformEvidence> BuildWaveformAsync(
+        InvestigationSession running,
+        CancellationToken ct)
+    {
+        var referenceFile = importedFileStore.GetByRecordingId(running.Reference.RecordingId)
+            ?? throw new InvalidDataException("The reference recording is no longer available.");
+        var targetFile = importedFileStore.GetByRecordingId(running.Target.RecordingId)
+            ?? throw new InvalidDataException("The target recording is no longer available.");
+        var verified = await provenanceService.VerifyInputsAsync(referenceFile, targetFile, ct);
+        var waveform = waveformService.BuildTimeWaveforms(
+            [verified.FileA, verified.FileB],
+            WaveformOptions.MinimumBinCount,
+            selectedSignalIds: null,
+            startTimeSeconds: null,
+            endTimeSeconds: null,
+            ct);
+        var reference = waveform.Recordings.SingleOrDefault(item =>
+            item.RecordingId == running.Reference.RecordingId);
+        var target = waveform.Recordings.SingleOrDefault(item =>
+            item.RecordingId == running.Target.RecordingId);
+        if (reference is null || target is null)
+        {
+            throw new InvalidDataException("The selected WAV recordings could not be decoded for waveform review.");
+        }
+
+        var alignment = alignmentService.Align(reference, target);
+        var alignedSignals = alignment.Entries
+            .Where(entry =>
+                entry.Outcome == SignalAlignmentOutcome.Matched &&
+                entry.Source is not null &&
+                entry.Target is not null)
+            .Select(entry => new RecordingComparisonSignalPair(
+                entry.Source!.SignalId,
+                entry.Source.DisplayName,
+                entry.Source.ChannelIndex,
+                entry.Target!.SignalId,
+                entry.Target.DisplayName,
+                entry.Target.ChannelIndex,
+                entry.Basis))
+            .ToArray();
+        if (alignedSignals.Length == 0)
+        {
+            throw new InvalidDataException("No aligned signal pair is available for waveform review.");
+        }
+
+        var selectedIds = alignedSignals
+            .SelectMany(pair => new[] { pair.SignalIdA, pair.SignalIdB })
+            .ToArray();
+        var selected = waveformService.BuildTimeWaveforms(
+            [verified.FileA, verified.FileB],
+            WaveformOptions.DefaultBinCount,
+            selectedIds,
+            startTimeSeconds: null,
+            endTimeSeconds: null,
+            ct);
+        var signalsById = selected.SelectedSignals.ToDictionary(signal => signal.SignalId, StringComparer.Ordinal);
+        if (selectedIds.Any(id => !signalsById.ContainsKey(id)))
+        {
+            throw new InvalidDataException("An aligned waveform signal became unavailable during execution.");
+        }
+
+        var method = new RecordingComparisonMetricMethod(
+            "waveform_envelope",
+            "Waveform envelope",
+            "normalized_fs",
+            "soundlens_min_max_waveform_envelope",
+            "1",
+            "Minimum and maximum normalized sample amplitude in each backend-computed time bin.");
+        var specification = new RecordingComparisonAnalysisSpecification(
+            "investigation-waveform-v1",
+            "full_duration",
+            "overlay_only",
+            $"bin_count={WaveformOptions.DefaultBinCount}",
+            [method]);
+        var provenance = provenanceService.Create(
+            verified,
+            specification,
+            alignedSignals,
+            regionOfInterest: null);
+        var limitations = provenance.Limitations
+            .Select(limitation => limitation.Detail)
+            .Append("Waveform envelopes are decimated min/max evidence and do not preserve every source sample.")
+            .Append("Normalized digital amplitude is not calibrated physical SPL.")
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        return new InvestigationWaveformEvidence(
+            "E-03",
+            InvestigationPlanFactory.WaveformCapabilityId,
+            "full_duration",
+            WaveformOptions.DefaultBinCount,
+            "normalized_fs",
+            method.MethodId,
+            method.MethodVersion,
+            alignedSignals.Select(pair => new InvestigationWaveformSignalPair(
+                pair.SignalIdA,
+                pair.DisplayNameA,
+                pair.SignalIdB,
+                pair.DisplayNameB,
+                Math.Min(signalsById[pair.SignalIdA].DurationSeconds, signalsById[pair.SignalIdB].DurationSeconds)))
+                .ToArray(),
+            limitations,
+            ToSnapshot(provenance));
+    }
+
+    private InvestigationSession CompleteWaveform(
+        long revision,
+        string planFingerprint,
+        InvestigationWaveformEvidence evidence,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Make time-domain evidence available for engineer review.",
+                "Completed deterministic aligned waveform envelope generation.",
+                "completed",
+                ["E-03"],
+                evidence.Limitations);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.WaveformCapabilityId)
+                        ? step with { Status = "completed", EvidenceIds = ["E-03"] }
+                        : step)
+                    .ToArray(),
+                Activity = [.. session.Activity, activity],
+                EvidenceReferences =
+                [
+                    .. session.EvidenceReferences,
+                    new InvestigationEvidenceReference(
+                        "E-03",
+                        InvestigationPlanFactory.WaveformCapabilityId,
+                        "full_duration",
+                        evidence.Provenance.EvidenceFingerprint)
+                ],
+                Limitations = session.Limitations.Concat(evidence.Limitations)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray(),
+                WaveformEvidence = evidence
+            };
+        });
+
+    private InvestigationSession SkipWaveform(
+        long revision,
+        string planFingerprint,
+        string limitation,
+        Action<InvestigationActivityEvent> onActivity) =>
+        investigationStore.Update(revision, session =>
+        {
+            EnsureRunningPlan(session, planFingerprint);
+            var activity = NewActivity(
+                session,
+                "Preserve completed evidence when optional analysis is unavailable.",
+                "Waveform evidence was skipped with an explicit limitation.",
+                "skipped",
+                [],
+                [limitation]);
+            onActivity(activity);
+            return session with
+            {
+                Steps = session.Steps
+                    .Select(step => IsCapabilityStep(session, step, InvestigationPlanFactory.WaveformCapabilityId)
+                        ? step with { Status = "skipped" }
+                        : step)
                     .ToArray(),
                 Activity = [.. session.Activity, activity],
                 Limitations = session.Limitations.Append(limitation)
@@ -464,6 +697,14 @@ public sealed class InvestigationCompatibilityExecutor(
             throw new InvestigationStateException("The running investigation changed before completion.");
         }
     }
+
+    private static bool IsCapabilityStep(
+        InvestigationSession session,
+        InvestigationStepState state,
+        string capabilityId) =>
+        session.Plan!.Steps.Any(step =>
+            step.StepId == state.StepId &&
+            step.CapabilityId == capabilityId);
 
     private static InvestigationActivityEvent NewActivity(
         InvestigationSession session,

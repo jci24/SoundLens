@@ -3,6 +3,8 @@ import type {
   IInvestigationActivityEvent,
   IInvestigationRunEnvelope,
   IInvestigationSession,
+  IInvestigationWaveformEvidence,
+  ITimeWaveformResponse,
   IPutInvestigationRequest,
 } from '../types'
 
@@ -92,6 +94,39 @@ export const updateInvestigationPlan = async (
     throw new Error(await readError(response, 'The investigation plan could not be updated.'))
   }
   return response.json() as Promise<IInvestigationSession>
+}
+
+export const getInvestigationWaveform = async (
+  evidence: IInvestigationWaveformEvidence
+): Promise<ITimeWaveformResponse> => {
+  const signalIds = evidence.signalPairs.flatMap((pair) => [
+    pair.referenceSignalId,
+    pair.targetSignalId,
+  ])
+  const response = await fetch(`${API_BASE_URL}/api/waveforms/time`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      binCount: evidence.binCount,
+      signalIds,
+      startTimeSeconds: null,
+      endTimeSeconds: null,
+    }),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response, 'Waveform evidence could not be restored.'))
+  }
+
+  const waveform = await response.json() as ITimeWaveformResponse
+  const returnedIds = new Set(waveform.selectedSignals.map((signal) => signal.signalId))
+  if (
+    waveform.requestedBinCount !== evidence.binCount ||
+    signalIds.some((signalId) => !returnedIds.has(signalId)) ||
+    waveform.selectedSignals.some((signal) => !Array.isArray(signal.bins) || signal.bins.length === 0)
+  ) {
+    throw new Error('Waveform evidence no longer matches the approved investigation descriptor.')
+  }
+  return waveform
 }
 
 export const approveInvestigationPlan = async (
