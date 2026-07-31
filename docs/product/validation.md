@@ -1,6 +1,6 @@
 # Product Validation
 
-Last updated: 2026-07-30
+Last updated: 2026-07-31
 
 ## Current Validation Hypothesis
 
@@ -23,6 +23,36 @@ For each session capture:
 - willingness to repeat the workflow with another real pair
 
 Do not treat a successful demo, positive reaction, or one requested feature as validation. The next product investment requires repeated evidence across sessions.
+
+## Reusable Verification Hypothesis
+
+Before implementing persistence, test whether the current single investigation is the useful core of a repeated verification workflow. The hypothesis is:
+
+> Embedded-DSP and audio-ML verification teams repeatedly apply substantially the same approved evidence plan to new targets or builds, and need a versioned recipe, controlled reruns, and reviewable history to do that work safely.
+
+This is not yet a product commitment. Use the current credible MVP first, then show the three non-functional concepts in `docs/validation/coval-concept/`. Do not introduce the Coval analogy before the participant has described a recent workflow; the research must establish repeated work independently of the proposed solution.
+
+Target five 45-minute sessions, with three as the minimum checkpoint:
+
+- at least three hands-on embedded-DSP or audio-ML verification engineers
+- one verification or tooling lead where possible
+- one product-development manager, platform owner, or R&D manager where possible
+
+Use the [facilitator guide](../validation/coval-validation-facilitator-guide.md) and [interview-notes template](../validation/customer-interview-notes-template.md). Review accumulated evidence after sessions 3 and 5.
+
+### Reusable-Verification Decision Gate
+
+Advance only to one versioned Verification Recipe rerun against one new target when all of the following are supported:
+
+- at least three concrete recent examples where substantially the same checks were repeated
+- at least three participants identify reuse, reruns, or history as materially valuable
+- at least two participants say session-only behavior blocks real use
+- at least two participants select Recipe + Rerun as the most valuable concept
+- a clear owner exists for golden references and recipe changes
+- no unresolved security requirement invalidates the proposed storage approach
+- at least one organization is willing to trial the workflow with another real build or target
+
+If any condition is missing, retain the single-investigation MVP and prioritize the repeated pain actually observed. Do not interpret a concept preference, feature request, or hypothetical willingness as satisfying a gate condition.
 
 Automotive NVH is the leading desk-research segment hypothesis, not a validated market decision. The existing A/B workspace is the smallest inspectable prototype used to test comparison integrity, connected evidence, reviewability, and reuse. See the [cross-domain problem-hypothesis synthesis](research/2026-07-22-problem-hypothesis-synthesis.md).
 

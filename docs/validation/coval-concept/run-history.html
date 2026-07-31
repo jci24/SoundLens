@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SoundLens concept — Run History</title>
+    <link rel="stylesheet" href="concept.css" />
+  </head>
+  <body>
+    <div class="concept-banner">Concept only · Not implemented · No measured results</div>
+    <header class="app-header">
+      <div class="brand">Sound<span>Lens</span></div>
+      <nav class="stepper" aria-label="Concept sequence">
+        <span class="step" data-step="1">Save recipe</span>
+        <span class="step-line"></span>
+        <span class="step" data-step="2">Rerun</span>
+        <span class="step-line"></span>
+        <span class="step active" data-step="3">History</span>
+      </nav>
+      <div class="header-note">Validation research</div>
+    </header>
+
+    <main class="workspace">
+      <p class="eyebrow">Reusable verification · Concept 03</p>
+      <h1>Keep reviewed outcomes traceable across builds.</h1>
+      <p class="lede">
+        Run history links each engineer-owned verdict to the recipe version and evidence coverage, then lets a reviewed
+        failure become a candidate regression case without inventing an automatic pass/fail rule.
+      </p>
+
+      <div class="screen-grid">
+        <section class="panel">
+          <header class="panel-header">
+            <div>
+              <h2 class="panel-title">Run History</h2>
+              <p class="panel-description">Build-to-reference verification · recipe version 1</p>
+            </div>
+            <span class="badge">Illustrative records</span>
+          </header>
+
+          <div class="table-scroll">
+            <table class="run-table">
+              <thead>
+                <tr>
+                  <th>Target / build</th>
+                  <th>Recipe</th>
+                  <th>Evidence coverage</th>
+                  <th>Engineer verdict</th>
+                  <th>Review state</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">Build candidate A</td>
+                  <td class="mono">v1</td>
+                  <td class="mono">E-01 · E-02 · E-03 · E-04</td>
+                  <td>No decision</td>
+                  <td><span class="status">Awaiting review</span></td>
+                </tr>
+                <tr class="selected">
+                  <td class="mono">Build candidate B</td>
+                  <td class="mono">v1</td>
+                  <td class="mono">E-01 · E-02 · E-03 · E-04</td>
+                  <td>Needs investigation</td>
+                  <td><span class="status investigate">Reviewed</span></td>
+                </tr>
+                <tr>
+                  <td class="mono">Build candidate C</td>
+                  <td class="mono">v1</td>
+                  <td class="mono">E-01 · E-02 · E-03 · E-04</td>
+                  <td>Accept</td>
+                  <td><span class="status">Reviewed</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <footer class="action-row">
+            <p class="action-note">Illustrative labels show workflow state only. They are not measured or generated results.</p>
+            <button class="concept-button" type="button" disabled>Open selected run</button>
+          </footer>
+        </section>
+
+        <aside class="side-stack">
+          <section class="panel">
+            <header class="panel-header">
+              <div>
+                <h2 class="panel-title">Regression candidate</h2>
+                <p class="panel-description">From Build candidate B · reviewed by engineer</p>
+              </div>
+              <span class="badge accent">Concept action</span>
+            </header>
+            <div class="section selected-run">
+              <h3>Promote the reviewed case—not its conclusion.</h3>
+              <p>
+                Preserve the recipe version, reference identity, target context, evidence links, limitations, and reviewer
+                note as a regression case definition.
+              </p>
+              <div class="callout">
+                <strong>Engineer control:</strong> promotion creates a reviewable case. It does not create a numerical
+                threshold, infer acceptance criteria, or make future verdicts automatic.
+              </div>
+            </div>
+            <footer class="action-row">
+              <button class="concept-button" type="button" disabled>Promote to regression suite</button>
+            </footer>
+          </section>
+        </aside>
+      </div>
+
+      <nav class="footer-nav" aria-label="Concept navigation">
+        <a href="rerun-recipe.html">← Rerun Recipe</a>
+        <span>03 / 03</span>
+      </nav>
+    </main>
+  </body>
+</html>
