@@ -164,9 +164,11 @@ public sealed record InvestigationSpectrumFinding(
 
 public sealed record InvestigationGroundedFindings(
     string SynthesisStatus,
+    InvestigationFindingStatement? Answer,
+    IReadOnlyList<InvestigationFindingStatement> KeyFindings,
     IReadOnlyList<InvestigationFindingStatement> Observed,
-    IReadOnlyList<InvestigationFindingStatement> Interpretation,
     IReadOnlyList<InvestigationFindingStatement> NextActions,
+    IReadOnlyList<string> PrimaryEvidenceIds,
     IReadOnlyList<string> Limitations);
 
 public sealed record InvestigationFindingStatement(
@@ -175,7 +177,9 @@ public sealed record InvestigationFindingStatement(
 
 public sealed record InvestigationReview(
     string Verdict,
-    string? ReviewerNote);
+    string? ReviewerNote,
+    string AssessmentAgreement,
+    string? AssessmentNote);
 
 public sealed record RecordingPairSnapshot(
     string ReferenceRecordingId,
@@ -235,6 +239,22 @@ public static class InvestigationVerdicts
         new HashSet<string>(
             [Accept, NeedsInvestigation, Reject, NoDecision],
             StringComparer.Ordinal);
+}
+
+public static class InvestigationAssessmentAgreements
+{
+    public const string NotReviewed = "not_reviewed";
+    public const string Agree = "agree";
+    public const string PartiallyAgree = "partially_agree";
+    public const string Disagree = "disagree";
+
+    public static IReadOnlySet<string> Allowed { get; } =
+        new HashSet<string>(
+            [NotReviewed, Agree, PartiallyAgree, Disagree],
+            StringComparer.Ordinal);
+
+    public static bool RequiresNote(string value) =>
+        value is PartiallyAgree or Disagree;
 }
 
 public static class InvestigationStatuses

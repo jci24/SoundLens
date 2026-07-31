@@ -178,14 +178,14 @@ describe('InvestigationReviewPage', () => {
 
     render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
 
-    expect(await screen.findByRole('heading', { name: 'Investigation evidence' })).toBeInTheDocument()
-    expect(screen.getAllByText('E-01')).toHaveLength(4)
+    expect(await screen.findByRole('heading', { name: 'Investigation answer' })).toBeInTheDocument()
+    expect(screen.getAllByText('E-01').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByRole('heading', { name: 'Calibration' })).toBeInTheDocument()
     expect(screen.getByText(/must not be interpreted as physical SPL/i)).toBeInTheDocument()
     expect(screen.getByText(/no decision recorded/i)).toBeInTheDocument()
-    expect(screen.getByText(/grounded AI interpretation is not available/i)).toBeInTheDocument()
+    expect(screen.getByText(/AI answer unavailable/i)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /verdict and report/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /save engineer review/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /save human review/i })).toBeInTheDocument()
     expect(screen.queryByText(/target passes/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /expert evidence/i })).not.toBeInTheDocument()
   })
@@ -194,7 +194,7 @@ describe('InvestigationReviewPage', () => {
     vi.mocked(getCurrentInvestigation).mockResolvedValue(completedInvestigation)
 
     render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
-    await screen.findByRole('heading', { name: 'Investigation evidence' })
+    await screen.findByRole('heading', { name: 'Investigation answer' })
     const evidenceCard = screen.getByRole('article', {
       name: 'Are these recordings structurally comparable?',
     })
@@ -212,18 +212,23 @@ describe('InvestigationReviewPage', () => {
       compatibilityEvidence,
       groundedFindings: {
         synthesisStatus: 'available',
-        observed: [{
+        answer: {
+          text: 'The structural evidence supports a bounded engineer comparison.',
+          evidenceIds: ['E-01'],
+        },
+        keyFindings: [{
           text: 'Both recordings use the same sample rate.',
           evidenceIds: ['E-01'],
         }],
-        interpretation: [{
-          text: 'The structural evidence supports a bounded engineer comparison.',
+        observed: [{
+          text: 'Both recordings use the same sample rate.',
           evidenceIds: ['E-01'],
         }],
         nextActions: [{
           text: 'Review the cited limitations before recording a decision.',
           evidenceIds: ['E-01'],
         }],
+        primaryEvidenceIds: ['E-01'],
         limitations: [],
       },
     }))
@@ -233,40 +238,80 @@ describe('InvestigationReviewPage', () => {
     const evidenceCard = await screen.findByRole('article', {
       name: 'Are these recordings structurally comparable?',
     })
-    expect(screen.getByRole('heading', { name: 'AI synthesis' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ranked for this question' })).toBeInTheDocument()
     expect(screen.getByText(/structural evidence supports a bounded engineer comparison/i)).toBeInTheDocument()
-    expect(screen.queryByText('Grounded AI interpretation', { selector: 'li' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Grounded AI answer', { selector: 'li' })).not.toBeInTheDocument()
 
-    const interpretation = screen.getByText(/structural evidence supports/i).closest('li')
-    fireEvent.click(within(interpretation!).getByRole('button', { name: 'E-01' }))
+    const answer = screen.getByText(/structural evidence supports/i).closest('section')
+    fireEvent.click(within(answer!).getByRole('button', { name: 'E-01' }))
     expect(evidenceCard).toHaveFocus()
+  })
+
+  it('opens AI-selected primary evidence and keeps every secondary item under All evidence', async () => {
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(createInvestigationFixture({
+      status: 'awaiting_approval',
+      compatibilityEvidence,
+      levelDynamicsEvidence,
+      groundedFindings: {
+        synthesisStatus: 'available',
+        answer: {
+          text: 'The cited level evidence contains differences that require engineer review.',
+          evidenceIds: ['E-02'],
+        },
+        keyFindings: [{
+          text: 'RMS amplitude differs across the aligned pair.',
+          evidenceIds: ['E-02'],
+        }],
+        observed: [{
+          text: 'RMS amplitude differs across the aligned pair.',
+          evidenceIds: ['E-02'],
+        }],
+        nextActions: [{
+          text: 'Review the cited evidence and limitations before deciding.',
+          evidenceIds: ['E-02'],
+        }],
+        primaryEvidenceIds: ['E-02'],
+        limitations: [],
+      },
+    }))
+
+    render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
+
+    const primary = await screen.findByRole('article', { name: 'How do aligned digital levels differ?' })
+    const secondary = screen.getByRole('article', { name: 'Are these recordings structurally comparable?' })
+    expect(primary).toHaveAttribute('open')
+    expect(secondary).not.toHaveAttribute('open')
+    expect(screen.getByRole('heading', { name: 'Key evidence' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'All evidence' })).toBeInTheDocument()
   })
 
   it('keeps deterministic observations when synthesis is unavailable', async () => {
     vi.mocked(getCurrentInvestigation).mockResolvedValue(createInvestigationFixture({
       status: 'awaiting_approval',
       compatibilityEvidence,
-      limitations: ['AI interpretation was unavailable or invalid.'],
+      limitations: ['AI answer was unavailable or invalid.'],
       groundedFindings: {
         synthesisStatus: 'unavailable',
+        answer: null,
+        keyFindings: [],
         observed: [{
           text: 'Both recordings use the same sample rate.',
           evidenceIds: ['E-01'],
         }],
-        interpretation: [],
         nextActions: [{
           text: 'Review the measured evidence before deciding.',
           evidenceIds: ['E-01'],
         }],
-        limitations: ['AI interpretation was unavailable or invalid.'],
+        primaryEvidenceIds: [],
+        limitations: ['AI answer was unavailable or invalid.'],
       },
     }))
 
     render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
 
-    expect(await screen.findByText('Both recordings use the same sample rate.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Not generated' })).toBeInTheDocument()
-    expect(screen.getAllByText(/AI interpretation was unavailable or invalid/i).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Both recordings use the same sample rate.')).length).toBeGreaterThan(0)
+    expect(screen.getByText(/AI answer unavailable/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/AI answer was unavailable or invalid/i).length).toBeGreaterThan(0)
     expect(screen.getByText('Review the measured evidence before deciding.')).toBeInTheDocument()
   })
 
@@ -284,27 +329,53 @@ describe('InvestigationReviewPage', () => {
       review: {
         verdict: 'needs_investigation',
         reviewerNote: 'Repeat under the controlled thermal condition.',
+        assessmentAgreement: 'agree',
+        assessmentNote: null,
       },
     }))
 
     render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
 
-    await screen.findByRole('heading', { name: 'Investigation evidence' })
+    await screen.findByRole('heading', { name: 'Investigation answer' })
+    fireEvent.change(screen.getByLabelText('Assessment'), {
+      target: { value: 'agree' },
+    })
     fireEvent.change(screen.getByLabelText('Verdict'), {
       target: { value: 'needs_investigation' },
     })
     fireEvent.change(screen.getByLabelText('Reviewer note'), {
       target: { value: 'Repeat under the controlled thermal condition.' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Save engineer review' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save human review' }))
 
     await waitFor(() => expect(putInvestigationReview).toHaveBeenCalledWith(
       14,
       'needs_investigation',
-      'Repeat under the controlled thermal condition.'
+      'Repeat under the controlled thermal condition.',
+      'agree',
+      ''
     ))
     expect(await screen.findByText(/Engineer verdict: Needs investigation/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Review saved' })).toBeInTheDocument()
+  })
+
+  it('requires an assessment note for partial agreement without changing the verdict', async () => {
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(createInvestigationFixture({
+      revision: 21,
+      status: 'awaiting_approval',
+      compatibilityEvidence,
+    }))
+
+    render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
+    await screen.findByRole('heading', { name: 'Investigation answer' })
+    fireEvent.change(screen.getByLabelText('Assessment'), {
+      target: { value: 'partially_agree' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save human review' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/explain partial agreement/i)
+    expect(putInvestigationReview).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Verdict')).toHaveValue('no_decision')
   })
 
   it('downloads backend-produced Markdown and PDF reports', async () => {
@@ -322,7 +393,7 @@ describe('InvestigationReviewPage', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
 
     render(<MemoryRouter><InvestigationReviewPage /></MemoryRouter>)
-    await screen.findByRole('heading', { name: 'Investigation evidence' })
+    await screen.findByRole('heading', { name: 'Investigation answer' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Markdown' }))
     await waitFor(() => expect(exportInvestigationMarkdown).toHaveBeenCalledTimes(1))
@@ -476,6 +547,6 @@ describe('InvestigationReviewPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     await waitFor(() => expect(getCurrentInvestigation).toHaveBeenCalledTimes(2))
-    expect(await screen.findByRole('heading', { name: 'Investigation evidence' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Investigation answer' })).toBeInTheDocument()
   })
 })

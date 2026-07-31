@@ -54,8 +54,10 @@ The current session-scoped MVP supports:
 - revision- and fingerprint-bound engineer approval
 - cancellable SSE execution
 - `E-01` compatibility evidence, optional `E-02` peak/RMS/crest-factor/clipping evidence, optional `E-03` backend-computed waveform envelopes, and optional `E-04` relative line spectra
-- backend-generated deterministic observations plus strictly validated, evidence-linked AI interpretation and next actions
-- session-scoped engineer verdict and note plus backend-reconstructed Markdown and PDF reports
+- backend-generated deterministic observations plus a strictly validated, evidence-linked AI answer, ordered key findings, and next actions
+- AI-curated primary evidence with every remaining evidence item preserved under All evidence and limitations always visible
+- optional human agreement feedback on the AI assessment, separate from the session-scoped engineer verdict and note
+- backend-reconstructed Markdown and PDF reports containing the full evidence and review package
 - a prototype-led three-column Results workspace
 
 Investigations and imported audio exist only in the temporary backend session. Backend restart clears them. Raw audio is not sent to the model.
@@ -71,6 +73,8 @@ Test the workflow with 3–5 embedded-DSP or audio-ML verification engineers usi
 - whether compatibility evidence is a useful starting point
 
 Do not expand execution beyond validated deterministic methods merely to make the product appear broader.
+
+The technical and intended AI-first MVP implementation is complete. Feature development is frozen until the human stand-in rehearsal and 3–5 target-engineer sessions identify repeated value or a validation-blocking defect. This does not mean the market hypothesis is validated.
 
 ## Explicit Non-Goals
 

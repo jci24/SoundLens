@@ -61,7 +61,7 @@ The Running state derives progress only from backend plan steps and step states.
 - Geist interface typography and Geist Mono for evidence identifiers/data
 - Semantic SoundLens tokens with restrained cyan analysis accent
 - Flat surfaces, hairline separation, and paired component SCSS
-- Three-column Results workspace above 900px
+- Three-column answer-first Results workspace above 900px
 - Ordered single-column content below 900px
 
 ## AI Work Visibility
@@ -74,8 +74,9 @@ The Running state derives progress only from backend plan steps and step states.
 - Render level/dynamics values exactly as returned by the backend, including normalized-FS, ratio, sample-count units, scope, methods, and limitations.
 - Restore waveform arrays from the backend using the approved `E-03` descriptor. The investigation-native SVG maps returned min/max bins to display coordinates but never computes or modifies DSP bins.
 - Restore relative spectrum points from the backend using the approved `E-04` descriptor. The logarithmic-frequency SVG discloses the actual FFT method and presents bounded findings without inferring audibility or cause.
-- Render backend-provided deterministic observations and AI interpretation separately. Every finding citation focuses the corresponding current evidence card, while unavailable or invalid synthesis remains an explicit limitation.
-- Keep the verdict visibly engineer-owned. Submit the current revision with the selected closed verdict and bounded note, and download Markdown/PDF artifacts only from backend export endpoints.
+- Lead with the backend-rendered AI answer, then render ordered deterministic key findings. Open cited primary evidence first and preserve every remaining produced item under All evidence; citations open and focus the corresponding disclosure.
+- Keep limitations non-collapsible and visible at the top of the review rail on desktop and immediately after the answer below 900px.
+- Keep optional AI-assessment feedback separate from the visibly engineer-owned verdict. Submit both bounded human-review layers with the current revision and download Markdown/PDF artifacts only from backend export endpoints.
 
 ## Commands
 

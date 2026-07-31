@@ -52,7 +52,13 @@ Reference/target files:
 - Question or context revision made to correct the plan:
 - Evidence they trusted:
 - Evidence or methods they questioned:
+- Concise answer useful and accurate? yes/no + evidence:
+- Key-finding order matched their review? yes/no + evidence:
+- AI-assessment agreement: agree / partially agree / disagree / not reviewed
+- Assessment note or disagreement reason:
 - Limitations they noticed:
+- SoundLens task duration:
+- Reported active time for the recent workflow:
 - Verdict they chose:
 - Export/review usefulness:
 - Where they became blocked or confused:

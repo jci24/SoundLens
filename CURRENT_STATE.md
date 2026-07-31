@@ -36,7 +36,10 @@ An engineer can:
 - see settled-step progress that counts completed and explicitly skipped plan steps without treating AI synthesis as another evidence item
 - cancel an active run
 - review real `E-01` comparison-integrity, optional `E-02` level/dynamics, optional `E-03` waveform, and optional `E-04` spectrum evidence
-- review deterministic observations and bounded AI interpretation whose citations resolve to current-run evidence
+- review a concise backend-rendered AI answer, question-ranked deterministic key findings, and bounded next actions whose citations resolve to current-run evidence
+- see at most two cited primary evidence cards expanded first while every remaining produced item stays available under All evidence
+- keep limitations visible without opening another disclosure
+- record optional agreement feedback about the AI assessment independently of the verdict
 - navigate to current evidence from evidence citations
 - record `Accept`, `Needs investigation`, `Reject`, or `No decision` with an optional reviewer note
 - export the current backend evidence package as Markdown or PDF before or after recording a verdict
@@ -44,8 +47,8 @@ An engineer can:
 The Results workspace has three responsive regions:
 
 - left: question, recording identities, executed scope, and evidence index
-- centre: backend-computed evidence cards
-- right: deterministic observations, evidence-linked AI interpretation, limitations, next actions, and activity
+- centre: concise answer, ranked deterministic findings, primary evidence, and all remaining backend-computed evidence
+- right: permanently visible limitations, next actions, AI-assessment feedback, engineer verdict/export, and activity
 
 Capabilities not produced in the current run are described as absent. The UI does not show disabled fictional charts, metrics, verdicts, or exports.
 
@@ -83,9 +86,9 @@ Completion means that evidence is available for review. It does not mean the tar
 
 `spectrum` is optional and produces `E-04`. The backend requests a 4,096-sample rectangular-window FFT and 2,049 one-sided relative-dB lines, records the actual FFT length and resolution, and explicitly limits shorter signals. The session stores aligned signal references, method metadata, bounded detector findings, limitations, and provenance—not dense points. The Results view restores points from the existing spectrum endpoint and renders a logarithmic-frequency overlay without audibility, physical-SPL, or causal claims.
 
-After deterministic execution, the backend creates observed statements directly from current evidence. A dedicated model receives only the question, compact observations, method disclosures, evidence IDs, and limitations. It selects from a closed set of qualitative interpretation and next-action types with current-run citations; the backend renders the approved prose. Unknown types or citations invalidate the whole synthesis, making invented measurements, causal or perceptual conclusions, SPL or compliance claims, pass/fail language, and verdicts structurally unavailable. Invalid or unavailable synthesis falls back to deterministic observations, a deterministic review action, and an explicit limitation. A successful run stops at `awaiting_approval`.
+After deterministic execution, the backend creates observed statements directly from current evidence. A dedicated model receives only the question, indexed compact observations, method disclosures, evidence IDs, and limitations. It selects one closed answer type, orders up to three existing observation indexes, and selects closed next-action types. The backend renders the answer, copies key-finding text exactly from deterministic observations, and derives at most two primary evidence IDs from validated citations without scores or confidence. Unknown fields, indexes, types, or citations invalidate the whole synthesis. Invented measurements, causal or perceptual conclusions, SPL or compliance claims, pass/fail language, and verdicts remain structurally unavailable. Invalid or unavailable synthesis preserves every deterministic observation and adds an explicit limitation without making a relevance claim. A successful run stops at `awaiting_approval`.
 
-The engineer may then store one session-only verdict and bounded note. Saving revalidates the revision and moves the investigation to `completed`; AI never populates the review. Markdown and PDF exports are available in either review state and reconstruct the question, identities, context, approved plan, execution, evidence summaries and methods, grounded findings, limitations, activity, decision, and provenance from backend-owned contracts. Missing review is labelled `No decision`.
+The engineer may optionally label the AI assessment `Agree`, `Partially agree`, `Disagree`, or `Not reviewed`; partial agreement and disagreement require a bounded note. That feedback remains separate from the session-only verdict and reviewer note. Saving revalidates the revision and moves the investigation to `completed`; AI never populates either human field. Markdown and PDF exports reconstruct the answer, all evidence, methods, limitations, activity, both review layers, decision, and provenance from backend-owned contracts. Missing review is labelled `No decision` and `Not reviewed`.
 
 ## Safety Boundary
 
@@ -103,7 +106,7 @@ Automated route, restoration, workflow-state, stale-approval, execution, cancell
 
 A repository planning-eval dataset covers focused level, transient, and tonal questions; broad comparison; ambiguous acceptance; runtime-only requests; prompt injection; and prohibited causal/perceptual requests. It can be run against a configured local backend with `node scripts/investigation-evals/run-investigation-plan-evals.mjs`.
 
-The credible MVP implementation still requires direct testing with 3–5 target engineers before adding further executable evidence.
+The credible technical MVP and intended AI-first Results experience are implementation-complete. Market validation is not complete. Feature development is frozen pending one human stand-in rehearsal and 3–5 target-engineer sessions with recent real reference-target work.
 
 ## Known Limitations
 

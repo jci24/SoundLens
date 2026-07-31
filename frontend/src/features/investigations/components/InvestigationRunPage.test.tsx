@@ -120,7 +120,7 @@ describe('InvestigationRunPage', () => {
       })
       onActivity({
         sequence: 5,
-        intent: 'Prepare evidence-linked interpretation.',
+        intent: 'Prepare evidence-linked answer and evidence order.',
         action: 'Providing compact structured evidence to the synthesis model.',
         status: 'running',
         evidenceIds: ['E-01'],

@@ -2,9 +2,9 @@
 
 Last updated: 2026-07-31
 
-## Current Milestone: Complete the Credible MVP
+## Current Milestone: Validate the Implementation-Complete MVP
 
-Status: implementation complete; target-engineer validation is the active gate.
+Status: credible technical MVP complete; intended AI-first UX complete; market validation incomplete. Feature development is frozen while target-engineer validation is the active gate.
 
 Shipped:
 
@@ -16,6 +16,8 @@ Shipped:
 - responsive multi-evidence Results workspace with `E-01` through optional `E-04`
 - AI-owned evidence selection with backend validation and safe execution order
 - deterministic observations and evidence-linked grounded AI synthesis with fail-closed fallback
+- concise AI answer, ordinal key-finding curation, primary evidence expansion, complete secondary-evidence disclosure, and permanently visible limitations
+- optional human agreement feedback on the AI assessment, kept separate from the engineer verdict
 - session-scoped engineer verdict plus backend-reconstructed Markdown and PDF export
 - retirement of the competing legacy frontend
 - accurate multi-step progress, skipped-step and partial-evidence handling
@@ -23,9 +25,10 @@ Shipped:
 
 Validation gate:
 
+- complete one timed human stand-in rehearsal
 - test with 3–5 embedded-DSP or audio-ML verification engineers
 - use a recent reference-versus-target task
-- capture consequences, trust concerns, deployment constraints, security/procurement constraints, and trial intent
+- capture plan trust, evidence usefulness, AI-answer agreement, time saved, limitations noticed, deployment and security/procurement constraints, and trial intent
 - decide whether the workflow and wedge deserve continued investment
 
 ## Next Gate: Credible-MVP Validation
