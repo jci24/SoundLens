@@ -9,7 +9,7 @@ A facilitator tabletop rehearsal covered the complete 45-minute sequence:
 | Section | Time box | Dry-run check |
 | --- | ---: | --- |
 | Recent reference-versus-target work | 15 minutes | Opens from one concrete recent event, walks artifacts and steps, captures consequence, repetition, and golden-reference ownership before exposing a solution |
-| Current SoundLens MVP task | 15 minutes | Observes plan adjustment, evidence trust, limitations, verdict ownership, export value, and whether session-only behavior blocks use |
+| Current SoundLens MVP task | 15 minutes | Observes selected-plan fit, question revision, evidence trust, limitations, verdict ownership, export value, and whether session-only behavior blocks use |
 | Non-functional concept test | 10 minutes | Shows Save Recipe → Rerun → Run History, asks for comprehension before explanation, and ties reactions back to the participant’s recent work |
 | Ownership, security, procurement, and pilot | 5 minutes | Names champion, approver, buyer, blocker, deployment/storage constraints, third-party acceptability, and one concrete trial action |
 

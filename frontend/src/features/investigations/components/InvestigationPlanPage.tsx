@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, FileCheck2, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ChevronDown, FileCheck2, ShieldCheck, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
@@ -6,7 +6,6 @@ import {
   approveInvestigationPlan,
   generateInvestigationPlan,
   getCurrentInvestigation,
-  updateInvestigationPlan,
 } from '../services/investigationSession'
 import type { IInvestigationActivityEvent, IInvestigationSession } from '../types'
 import {
@@ -21,7 +20,7 @@ const wait = (durationMs: number) =>
 const InvestigationPlanPage = () => {
   const navigate = useNavigate()
   const [investigation, setInvestigation] = useState<IInvestigationSession | null>(null)
-  const [status, setStatus] = useState<'loading' | 'generating' | 'ready' | 'adjusting' | 'approving' | 'error'>('loading')
+  const [status, setStatus] = useState<'loading' | 'generating' | 'ready' | 'approving' | 'error'>('loading')
   const [planningActivity, setPlanningActivity] = useState<IInvestigationActivityEvent[]>([])
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -73,29 +72,6 @@ const InvestigationPlanPage = () => {
       navigate('/investigations/current/run')
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : 'The plan could not be approved.')
-      setStatus('ready')
-    }
-  }
-
-  const toggleCapability = async (capabilityId: string, selected: boolean) => {
-    if (!investigation?.plan || capabilityId === 'comparison_integrity') return
-    const capabilityIds = investigation.plan.steps.map((step) => step.capabilityId)
-    const nextCapabilityIds = selected
-      ? [...capabilityIds, capabilityId]
-      : capabilityIds.filter((id) => id !== capabilityId)
-
-    setStatus('adjusting')
-    setError(null)
-    try {
-      const updated = await updateInvestigationPlan(
-        investigation.revision,
-        investigation.plan.fingerprint,
-        nextCapabilityIds
-      )
-      setInvestigation(updated)
-    } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : 'The plan could not be updated.')
-    } finally {
       setStatus('ready')
     }
   }
@@ -163,40 +139,16 @@ const InvestigationPlanPage = () => {
           </div>
           <p><FileCheck2 aria-hidden="true" size={14} />Deterministic evidence only</p>
         </div>
-        <fieldset className="investigation-workflow__capability-controls">
-          <legend>Evidence scope</legend>
-          <label>
-            <input checked disabled type="checkbox" />
-            <span><strong>Comparison integrity</strong><small>Required safety and provenance step</small></span>
-          </label>
-          <label>
-            <input
-              checked={investigation.plan.steps.some((step) => step.capabilityId === 'level_dynamics')}
-              disabled={status === 'adjusting'}
-              onChange={(event) => void toggleCapability('level_dynamics', event.target.checked)}
-              type="checkbox"
-            />
-            <span><strong>Level and dynamics</strong><small>Peak, RMS, crest factor, and clipping</small></span>
-          </label>
-          <label>
-            <input
-              checked={investigation.plan.steps.some((step) => step.capabilityId === 'waveform')}
-              disabled={status === 'adjusting'}
-              onChange={(event) => void toggleCapability('waveform', event.target.checked)}
-              type="checkbox"
-            />
-            <span><strong>Waveform</strong><small>Aligned full-duration min/max envelopes</small></span>
-          </label>
-          <label>
-            <input
-              checked={investigation.plan.steps.some((step) => step.capabilityId === 'spectrum')}
-              disabled={status === 'adjusting'}
-              onChange={(event) => void toggleCapability('spectrum', event.target.checked)}
-              type="checkbox"
-            />
-            <span><strong>Spectrum</strong><small>Relative line spectra and bounded findings</small></span>
-          </label>
-        </fieldset>
+        <div className="investigation-workflow__ai-selection">
+          <Sparkles aria-hidden="true" size={17} />
+          <div>
+            <strong>AI selected this evidence sequence for your question.</strong>
+            <p>
+              SoundLens checked every step against available deterministic methods. To change the
+              investigation scope, edit the question or context and let AI prepare a new plan.
+            </p>
+          </div>
+        </div>
         <ol>
           {investigation.plan.steps.map((step, index) => (
             <li className="investigation-workflow__plan-card" key={step.stepId}>
@@ -209,7 +161,9 @@ const InvestigationPlanPage = () => {
                   </div>
                   <span className="investigation-workflow__tool sl-data">{step.capabilityId}</span>
                 </div>
-                <p>{step.purpose}</p>
+                <p className="investigation-workflow__step-purpose">
+                  <strong>Why this step:</strong> {step.purpose}
+                </p>
                 <details>
                   <summary>
                     Method, evidence, and completion details
@@ -247,8 +201,8 @@ const InvestigationPlanPage = () => {
             Approval is bound to revision {investigation.revision} and fingerprint <span className="sl-data">{investigation.plan.fingerprint.slice(0, 18)}…</span>
           </p>
           {investigation.status === 'plan_ready' ? (
-            <Button disabled={status === 'approving' || status === 'adjusting'} onClick={approve}>
-              {status === 'approving' ? 'Approving…' : status === 'adjusting' ? 'Updating plan…' : 'Approve and run'}
+            <Button disabled={status === 'approving'} onClick={approve}>
+              {status === 'approving' ? 'Approving…' : 'Approve and run'}
             </Button>
           ) : investigation.status === 'approved' ? (
             <Button onClick={() => navigate('/investigations/current/run')}>Continue to run</Button>

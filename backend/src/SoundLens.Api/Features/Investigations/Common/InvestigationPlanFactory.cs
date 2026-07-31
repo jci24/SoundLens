@@ -20,15 +20,6 @@ public static class InvestigationPlanFactory
         return CreatePlan(generated.Objective, generated.StepTitle, generated.StepPurpose, selected);
     }
 
-    public static InvestigationPlan Reconfigure(
-        InvestigationPlan current,
-        IReadOnlyList<string> capabilityIds) =>
-        CreatePlan(
-            current.Objective,
-            current.Steps.First(step => step.CapabilityId == CompatibilityCapabilityId).Title,
-            current.Steps.First(step => step.CapabilityId == CompatibilityCapabilityId).Purpose,
-            NormalizeCapabilities(capabilityIds));
-
     public static IReadOnlyList<string> NormalizeCapabilities(IReadOnlyList<string> capabilityIds)
     {
         if (capabilityIds.Any(id => !AllowedCapabilityIds.Contains(id, StringComparer.Ordinal)))

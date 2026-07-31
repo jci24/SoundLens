@@ -51,7 +51,8 @@ Give the participant one engineering question and a reference/target pair. Ask t
 Observe:
 
 - whether the AI-selected evidence plan matches their intended checks
-- which capability toggles they change and why
+- whether the AI-selected capabilities match their intended evidence
+- whether they revise the question or context to correct the plan
 - whether they understand that deterministic tools produce measurements
 - whether they distinguish observed evidence from AI interpretation
 - whether methods, scope, provenance, and limitations are visible enough

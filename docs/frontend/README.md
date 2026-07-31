@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-Last updated: 2026-07-30
+Last updated: 2026-07-31
 
 ## Purpose
 
@@ -49,7 +49,8 @@ The Running state derives progress only from backend plan steps and step states.
 
 - Primary actions remain visible.
 - Plan approval submits the exact current revision and fingerprint.
-- Plan review exposes only backend-defined capability toggles; changing scope returns a new revision and fingerprint.
+- Plan review presents the AI-selected, backend-validated evidence sequence without analysis-type controls.
+- To change investigation scope, the engineer edits the question or context and lets AI generate a new revision and fingerprint.
 - Running consumes public SSE activity and supports cancellation.
 - Evidence citations focus the corresponding evidence card with keyboard and pointer.
 - Loading, missing-session, stale, incompatible, cancelled, and failed states stay explicit.

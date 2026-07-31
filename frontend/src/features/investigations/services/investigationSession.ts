@@ -83,22 +83,6 @@ export const generateInvestigationPlan = (
   return promise
 }
 
-export const updateInvestigationPlan = async (
-  revision: number,
-  planFingerprint: string,
-  capabilityIds: string[]
-): Promise<IInvestigationSession> => {
-  const response = await fetch(`${API_BASE_URL}/api/investigations/current/plan`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ revision, planFingerprint, capabilityIds }),
-  })
-  if (!response.ok) {
-    throw new Error(await readError(response, 'The investigation plan could not be updated.'))
-  }
-  return response.json() as Promise<IInvestigationSession>
-}
-
 export const getInvestigationWaveform = async (
   evidence: IInvestigationWaveformEvidence
 ): Promise<ITimeWaveformResponse> => {

@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-07-30
+Last updated: 2026-07-31
 
 ## Shipped User Journey
 
@@ -28,7 +28,8 @@ An engineer can:
 - add optional bounded context
 - restore the current temporary investigation
 - request or restore a bounded AI-proposed plan
-- add or remove backend-defined optional level/dynamics, waveform, and spectrum steps before approval
+- review the level/dynamics, waveform, and spectrum steps selected by AI for the engineering question
+- change investigation scope by editing the question or context and letting AI prepare a new plan
 - inspect the backend-owned method, evidence requirement, completion criteria, limitations, revision, and fingerprint
 - explicitly approve the exact plan revision and fingerprint
 - observe deterministic execution and public activity over SSE
@@ -91,6 +92,7 @@ The engineer may then store one session-only verdict and bounded note. Saving re
 - Raw audio is not sent to the plan model.
 - Planning AI receives only the question, bounded context, and backend-resolved metadata. Synthesis AI receives compact structured evidence, methods, and limitations.
 - Capability policy, plan validation, fingerprints, approval, execution, measurements, and evidence IDs remain backend-owned.
+- The generated plan is immutable. The frontend cannot add or remove evidence capabilities after planning.
 - Stale approval and execution requests fail closed.
 - Activity contains public intent, action, state, evidence IDs, and limitations; it excludes hidden reasoning.
 - The frontend does not recompute WAV metadata or compatibility.

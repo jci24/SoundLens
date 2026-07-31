@@ -16,7 +16,7 @@ For each session capture:
 
 - the original question, consequence, and current time/cost
 - whether the AI-selected capabilities matched the engineer's intended evidence
-- which plan toggles the engineer changed and why
+- which selected capabilities felt necessary, unnecessary, or missing and whether the engineer revised the question
 - whether evidence, methods, limitations, and citations were trusted
 - whether the verdict and exported package reduced review or handoff effort
 - file-handling, deployment, procurement, and security blockers

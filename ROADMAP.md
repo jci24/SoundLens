@@ -1,6 +1,6 @@
 # SoundLens Roadmap
 
-Last updated: 2026-07-30
+Last updated: 2026-07-31
 
 ## Current Milestone: Complete the Credible MVP
 
@@ -14,7 +14,7 @@ Shipped:
 - revision- and fingerprint-bound approval
 - deterministic SSE execution and cancellation
 - responsive multi-evidence Results workspace with `E-01` through optional `E-04`
-- backend-validated capability toggles and safe execution order
+- AI-owned evidence selection with backend validation and safe execution order
 - deterministic observations and evidence-linked grounded AI synthesis with fail-closed fallback
 - session-scoped engineer verdict plus backend-reconstructed Markdown and PDF export
 - retirement of the competing legacy frontend
@@ -32,7 +32,7 @@ Validation gate:
 
 - conduct 3–5 observed sessions with embedded-DSP or audio-ML verification engineers
 - use non-sensitive reference/target WAVs from a recent real task
-- record time-to-plan approval, plan edits, evidence trust concerns, verdict confidence, and report usefulness
+- record time-to-plan approval, selected-plan fit, question revisions, evidence trust concerns, verdict confidence, and report usefulness
 - make the next investment only from repeated workflow evidence
 
 ## Later Workflow Candidates

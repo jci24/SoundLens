@@ -48,7 +48,8 @@ Task question:
 Reference/target files:
 
 - Could they distinguish AI plan selection, deterministic measurements, AI interpretation, and engineer verdict? yes/no + evidence
-- Plan capabilities they kept, added, or removed:
+- AI-selected capabilities and whether they matched the intended evidence:
+- Question or context revision made to correct the plan:
 - Evidence they trusted:
 - Evidence or methods they questioned:
 - Limitations they noticed:

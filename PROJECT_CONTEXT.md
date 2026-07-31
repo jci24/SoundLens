@@ -1,6 +1,6 @@
 # SoundLens Project Context
 
-Last updated: 2026-07-30
+Last updated: 2026-07-31
 
 ## Product Direction
 
@@ -49,7 +49,8 @@ The current session-scoped MVP supports:
 - exactly one reference WAV and one target WAV
 - optional bounded product, build, firmware, test-condition, and acceptance-criterion context
 - a backend-validated AI plan containing required `comparison_integrity` and optional question-dependent `level_dynamics`, `waveform`, and `spectrum`
-- engineer-controlled backend-defined capability toggles
+- AI-owned evidence selection from the engineering question and bounded context
+- engineer review of the selected sequence, methods, limitations, revision, and fingerprint before approval
 - revision- and fingerprint-bound engineer approval
 - cancellable SSE execution
 - `E-01` compatibility evidence, optional `E-02` peak/RMS/crest-factor/clipping evidence, optional `E-03` backend-computed waveform envelopes, and optional `E-04` relative line spectra

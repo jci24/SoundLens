@@ -5,7 +5,6 @@ import {
   approveInvestigationPlan,
   generateInvestigationPlan,
   getCurrentInvestigation,
-  updateInvestigationPlan,
 } from '../services/investigationSession'
 import { createInvestigationFixture } from '../testFixtures'
 import { InvestigationPlanPage } from './InvestigationPlanPage'
@@ -14,7 +13,6 @@ vi.mock('../services/investigationSession', () => ({
   getCurrentInvestigation: vi.fn(),
   generateInvestigationPlan: vi.fn(),
   approveInvestigationPlan: vi.fn(),
-  updateInvestigationPlan: vi.fn(),
 }))
 
 const renderPage = () => render(
@@ -49,7 +47,7 @@ describe('InvestigationPlanPage', () => {
       { timeout: 2500 }
     )).toBeInTheDocument()
     expect(generateInvestigationPlan).toHaveBeenCalledWith(1, expect.any(Function))
-    expect(screen.getAllByText('Comparison integrity')).toHaveLength(2)
+    expect(screen.getByText('Comparison integrity')).toBeInTheDocument()
     expect(screen.queryByText('Why is only one step proposed?')).not.toBeInTheDocument()
     expect(screen.getByText(/approval is bound to revision 2/i)).toBeInTheDocument()
     fireEvent.click(screen.getByText('Method, evidence, and completion details'))
@@ -60,13 +58,11 @@ describe('InvestigationPlanPage', () => {
     expect(await screen.findByText('Run route')).toBeInTheDocument()
   })
 
-  it('lets the engineer add a backend-validated optional capability', async () => {
+  it('shows the AI-selected sequence without capability controls', async () => {
     const planned = createInvestigationFixture()
-    const updated = createInvestigationFixture({
-      revision: 3,
+    const aiSelected = createInvestigationFixture({
       plan: {
         ...planned.plan!,
-        fingerprint: 'sha256:updated',
         steps: [
           ...planned.plan!.steps,
           {
@@ -84,21 +80,15 @@ describe('InvestigationPlanPage', () => {
         ],
       },
     })
-    vi.mocked(getCurrentInvestigation).mockResolvedValue(planned)
-    vi.mocked(updateInvestigationPlan).mockResolvedValue(updated)
+    vi.mocked(getCurrentInvestigation).mockResolvedValue(aiSelected)
 
     renderPage()
 
-    const toggle = await screen.findByRole('checkbox', { name: /level and dynamics/i })
-    fireEvent.click(toggle)
-
-    await waitFor(() => expect(updateInvestigationPlan).toHaveBeenCalledWith(
-      2,
-      'sha256:plan',
-      ['comparison_integrity', 'level_dynamics']
-    ))
     expect(await screen.findByText('Compare level and dynamics')).toBeInTheDocument()
     expect(screen.getByText(/2 validated capabilities selected/i)).toBeInTheDocument()
+    expect(screen.getByText(/AI selected this evidence sequence for your question/i)).toBeInTheDocument()
+    expect(screen.getByText(/edit the question or context and let AI prepare a new plan/i)).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   it('shows missing AI configuration as a retryable error', async () => {

@@ -131,9 +131,46 @@ public sealed class InvestigationCompatibilityLoopTests
     }
 
     [Fact]
-    public async Task EngineerSelectedLevelDynamics_ProducesBackendOwnedE02()
+    public async Task PlanMutationEndpoint_IsNotAvailable()
     {
         await using var factory = CreateFactory(new FixedPlanGenerator());
+        using var client = factory.CreateClient();
+        var paths = await WritePairAsync(8, 8);
+
+        try
+        {
+            var draft = await CreateDraftAsync(client, paths);
+            var planned = await PostAndReadAsync<InvestigationSession>(
+                client,
+                "/api/investigations/current/plan",
+                new { revision = draft.Revision });
+
+            var response = await client.PutAsJsonAsync(
+                "/api/investigations/current/plan",
+                new
+                {
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint,
+                    capabilityIds = new[] { "comparison_integrity", "waveform" }
+                });
+
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+            var current = await client.GetFromJsonAsync<InvestigationSession>(
+                "/api/investigations/current");
+            Assert.Equal(planned.Plan.Fingerprint, current!.Plan!.Fingerprint);
+            Assert.Single(current.Plan.Steps);
+        }
+        finally
+        {
+            DeleteFiles(paths);
+        }
+    }
+
+    [Fact]
+    public async Task AiSelectedLevelDynamics_ProducesBackendOwnedE02()
+    {
+        await using var factory = CreateFactory(
+            new FixedPlanGenerator(InvestigationPlanFactory.LevelDynamicsCapabilityId));
         using var client = factory.CreateClient();
         var paths = await WritePairAsync(16, 16);
 
@@ -144,27 +181,15 @@ public sealed class InvestigationCompatibilityLoopTests
                 client,
                 "/api/investigations/current/plan",
                 new { revision = draft.Revision });
-            var adjusted = await PostAndReadAsync<InvestigationSession>(
-                client,
-                "/api/investigations/current/plan",
-                new
-                {
-                    revision = planned.Revision,
-                    planFingerprint = planned.Plan!.Fingerprint,
-                    capabilityIds = new[] { "comparison_integrity", "level_dynamics" }
-                },
-                HttpMethod.Put);
-
-            Assert.NotEqual(planned.Plan.Fingerprint, adjusted.Plan!.Fingerprint);
-            Assert.Equal(2, adjusted.Plan.Steps.Count);
+            Assert.Equal(2, planned.Plan!.Steps.Count);
 
             var approved = await PostAndReadAsync<InvestigationSession>(
                 client,
                 "/api/investigations/current/approve",
                 new
                 {
-                    revision = adjusted.Revision,
-                    planFingerprint = adjusted.Plan.Fingerprint
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan.Fingerprint
                 });
             var runResponse = await client.PostAsJsonAsync(
                 "/api/investigations/current/run",
@@ -190,9 +215,10 @@ public sealed class InvestigationCompatibilityLoopTests
     }
 
     [Fact]
-    public async Task EngineerSelectedWaveform_ProducesDescriptorAndRestorableBackendBins()
+    public async Task AiSelectedWaveform_ProducesDescriptorAndRestorableBackendBins()
     {
-        await using var factory = CreateFactory(new FixedPlanGenerator());
+        await using var factory = CreateFactory(
+            new FixedPlanGenerator(InvestigationPlanFactory.WaveformCapabilityId));
         using var client = factory.CreateClient();
         var paths = await WritePairAsync(16, 16);
 
@@ -203,23 +229,13 @@ public sealed class InvestigationCompatibilityLoopTests
                 client,
                 "/api/investigations/current/plan",
                 new { revision = draft.Revision });
-            var adjusted = await PostAndReadAsync<InvestigationSession>(
-                client,
-                "/api/investigations/current/plan",
-                new
-                {
-                    revision = planned.Revision,
-                    planFingerprint = planned.Plan!.Fingerprint,
-                    capabilityIds = new[] { "comparison_integrity", "waveform" }
-                },
-                HttpMethod.Put);
             var approved = await PostAndReadAsync<InvestigationSession>(
                 client,
                 "/api/investigations/current/approve",
                 new
                 {
-                    revision = adjusted.Revision,
-                    planFingerprint = adjusted.Plan!.Fingerprint
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint
                 });
             var runResponse = await client.PostAsJsonAsync(
                 "/api/investigations/current/run",
@@ -266,9 +282,10 @@ public sealed class InvestigationCompatibilityLoopTests
     }
 
     [Fact]
-    public async Task EngineerSelectedSpectrum_ProducesDescriptorAndRestorableBackendPoints()
+    public async Task AiSelectedSpectrum_ProducesDescriptorAndRestorableBackendPoints()
     {
-        await using var factory = CreateFactory(new FixedPlanGenerator());
+        await using var factory = CreateFactory(
+            new FixedPlanGenerator(InvestigationPlanFactory.SpectrumCapabilityId));
         using var client = factory.CreateClient();
         var paths = await WritePairAsync(8192, 8192, 4096);
 
@@ -279,23 +296,13 @@ public sealed class InvestigationCompatibilityLoopTests
                 client,
                 "/api/investigations/current/plan",
                 new { revision = draft.Revision });
-            var adjusted = await PostAndReadAsync<InvestigationSession>(
-                client,
-                "/api/investigations/current/plan",
-                new
-                {
-                    revision = planned.Revision,
-                    planFingerprint = planned.Plan!.Fingerprint,
-                    capabilityIds = new[] { "comparison_integrity", "spectrum" }
-                },
-                HttpMethod.Put);
             var approved = await PostAndReadAsync<InvestigationSession>(
                 client,
                 "/api/investigations/current/approve",
                 new
                 {
-                    revision = adjusted.Revision,
-                    planFingerprint = adjusted.Plan!.Fingerprint
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint
                 });
             var runResponse = await client.PostAsJsonAsync(
                 "/api/investigations/current/run",
@@ -521,7 +528,7 @@ public sealed class InvestigationCompatibilityLoopTests
     public async Task OptionalSpectrumFailure_PreservesCompletedEvidenceAndMarksStepSkipped()
     {
         await using var factory = CreateFactory(
-            new FixedPlanGenerator(),
+            new FixedPlanGenerator(InvestigationPlanFactory.SpectrumCapabilityId),
             configure: services =>
             {
                 services.RemoveAll<ISpectrumService>();
@@ -537,23 +544,13 @@ public sealed class InvestigationCompatibilityLoopTests
                 client,
                 "/api/investigations/current/plan",
                 new { revision = draft.Revision });
-            var adjusted = await PostAndReadAsync<InvestigationSession>(
-                client,
-                "/api/investigations/current/plan",
-                new
-                {
-                    revision = planned.Revision,
-                    planFingerprint = planned.Plan!.Fingerprint,
-                    capabilityIds = new[] { "comparison_integrity", "spectrum" }
-                },
-                HttpMethod.Put);
             var approved = await PostAndReadAsync<InvestigationSession>(
                 client,
                 "/api/investigations/current/approve",
                 new
                 {
-                    revision = adjusted.Revision,
-                    planFingerprint = adjusted.Plan!.Fingerprint
+                    revision = planned.Revision,
+                    planFingerprint = planned.Plan!.Fingerprint
                 });
             var runResponse = await client.PostAsJsonAsync(
                 "/api/investigations/current/run",
@@ -700,6 +697,17 @@ public sealed class InvestigationCompatibilityLoopTests
 
     private sealed class FixedPlanGenerator : IInvestigationPlanGenerator
     {
+        private readonly IReadOnlyList<string> capabilityIds;
+
+        public FixedPlanGenerator(params string[] optionalCapabilityIds)
+        {
+            capabilityIds =
+            [
+                InvestigationPlanFactory.CompatibilityCapabilityId,
+                .. optionalCapabilityIds
+            ];
+        }
+
         public Task<GeneratedInvestigationPlan> GenerateAsync(
             InvestigationSession investigation,
             CancellationToken ct) =>
@@ -707,7 +715,7 @@ public sealed class InvestigationCompatibilityLoopTests
                 "Establish whether the target and reference are structurally comparable.",
                 "Check comparison integrity",
                 "Review sample rate, time scope, channel alignment, calibration state, and provenance.",
-                [InvestigationPlanFactory.CompatibilityCapabilityId],
+                capabilityIds,
                 ["No acceptance threshold was supplied."]));
     }
 
