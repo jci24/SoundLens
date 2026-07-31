@@ -136,7 +136,7 @@ public sealed class InvestigationCompatibilityExecutor(
                     running.Revision,
                     planFingerprint,
                     observations,
-                    "AI interpretation was unavailable or did not satisfy the grounded-output contract.",
+                    "AI answer was unavailable or did not satisfy the grounded-output contract.",
                     onActivity);
             }
 
@@ -772,7 +772,7 @@ public sealed class InvestigationCompatibilityExecutor(
             EnsureRunningPlan(session, planFingerprint);
             var activity = NewActivity(
                 session,
-                "Prepare evidence-linked interpretation.",
+                "Prepare evidence-linked answer and evidence order.",
                 "Providing compact structured evidence, methods, and limitations to the synthesis model.",
                 "running",
                 session.EvidenceReferences.Select(reference => reference.EvidenceId).ToArray(),
@@ -796,19 +796,29 @@ public sealed class InvestigationCompatibilityExecutor(
             var activity = NewActivity(
                 session,
                 "Make grounded findings available for engineer review.",
-                "Validated evidence citations and bounded AI interpretation.",
+                "Validated evidence citations and bounded AI curation.",
                 "completed",
                 evidenceIds,
                 []);
+            var keyFindings = synthesis.RankedObservationIndexes
+                .Select(index => observations[index])
+                .ToArray();
+            var primaryEvidenceIds = synthesis.Answer.EvidenceIds
+                .Concat(keyFindings.SelectMany(finding => finding.EvidenceIds))
+                .Distinct(StringComparer.Ordinal)
+                .Take(2)
+                .ToArray();
             onActivity(activity);
             return session with
             {
                 Activity = [.. session.Activity, activity],
                 GroundedFindings = new InvestigationGroundedFindings(
                     "available",
+                    synthesis.Answer,
+                    keyFindings,
                     observations,
-                    synthesis.Interpretation,
                     synthesis.NextActions,
+                    primaryEvidenceIds,
                     [])
             };
         });
@@ -827,8 +837,8 @@ public sealed class InvestigationCompatibilityExecutor(
                 .ToArray();
             var activity = NewActivity(
                 session,
-                "Preserve deterministic findings when AI interpretation is unavailable.",
-                "Completed the investigation with deterministic observations and an explicit interpretation limitation.",
+                "Preserve deterministic findings when the AI answer is unavailable.",
+                "Completed the investigation with deterministic observations and an explicit AI-answer limitation.",
                 "limited",
                 evidenceIds,
                 [limitation]);
@@ -841,9 +851,11 @@ public sealed class InvestigationCompatibilityExecutor(
                     .ToArray(),
                 GroundedFindings = new InvestigationGroundedFindings(
                     "unavailable",
-                    observations,
+                    null,
                     [],
+                    observations,
                     [InvestigationFindingsBuilder.BuildFallbackNextAction(session)],
+                    [],
                     [limitation])
             };
         });

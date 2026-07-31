@@ -9,5 +9,6 @@ public interface IInvestigationSynthesisService
 }
 
 public sealed record GeneratedInvestigationSynthesis(
-    IReadOnlyList<InvestigationFindingStatement> Interpretation,
+    InvestigationFindingStatement Answer,
+    IReadOnlyList<int> RankedObservationIndexes,
     IReadOnlyList<InvestigationFindingStatement> NextActions);

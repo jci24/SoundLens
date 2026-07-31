@@ -12,12 +12,11 @@ public sealed class InvestigationSynthesisContractTests
     {
         var result = OpenAiInvestigationSynthesisService.Parse("""
             {
-              "interpretation": [
-                {
-                  "type": "evidence_is_limited",
-                  "evidenceIds": ["E-01", "E-02"]
-                }
-              ],
+              "answer": {
+                "type": "evidence_is_limited",
+                "evidenceIds": ["E-01", "E-02"]
+              },
+              "rankedObservationIndexes": [1, 0],
               "nextActions": [
                 {
                   "type": "define_engineer_criterion",
@@ -25,13 +24,13 @@ public sealed class InvestigationSynthesisContractTests
                 }
               ]
             }
-            """, EvidenceIds);
+            """, EvidenceIds, 2);
 
-        var interpretation = Assert.Single(result.Interpretation);
-        Assert.Equal(["E-01", "E-02"], interpretation.EvidenceIds);
+        Assert.Equal(["E-01", "E-02"], result.Answer.EvidenceIds);
         Assert.Equal(
             "The cited evidence is limited and should be interpreted cautiously.",
-            interpretation.Text);
+            result.Answer.Text);
+        Assert.Equal([1, 0], result.RankedObservationIndexes);
         Assert.Contains("engineer-owned criterion", Assert.Single(result.NextActions).Text);
     }
 
@@ -64,12 +63,11 @@ public sealed class InvestigationSynthesisContractTests
     {
         Assert.Throws<InvalidDataException>(() => OpenAiInvestigationSynthesisService.Parse("""
             {
-              "interpretation": [
-                {
-                  "type": "evidence_contains_differences",
-                  "evidenceIds": ["E-01"]
-                }
-              ],
+              "answer": {
+                "type": "evidence_contains_differences",
+                "evidenceIds": ["E-01"]
+              },
+              "rankedObservationIndexes": [0],
               "nextActions": [
                 {
                   "type": "approve_target",
@@ -77,7 +75,7 @@ public sealed class InvestigationSynthesisContractTests
                 }
               ]
             }
-            """, EvidenceIds));
+            """, EvidenceIds, 1));
     }
 
     [Fact]
@@ -85,13 +83,12 @@ public sealed class InvestigationSynthesisContractTests
     {
         Assert.Throws<InvalidDataException>(() => OpenAiInvestigationSynthesisService.Parse("""
             {
-              "interpretation": [
-                {
-                  "type": "evidence_consistent_for_review",
-                  "evidenceIds": ["E-01"],
-                  "confidence": "high"
-                }
-              ],
+              "answer": {
+                "type": "evidence_consistent_for_review",
+                "evidenceIds": ["E-01"],
+                "confidence": "high"
+              },
+              "rankedObservationIndexes": [0],
               "nextActions": [
                 {
                   "type": "review_evidence_and_limitations",
@@ -99,7 +96,51 @@ public sealed class InvestigationSynthesisContractTests
                 }
               ]
             }
-            """, EvidenceIds));
+            """, EvidenceIds, 1));
+    }
+
+    [Fact]
+    public void Parser_RejectsImportanceScores()
+    {
+        Assert.Throws<InvalidDataException>(() => OpenAiInvestigationSynthesisService.Parse("""
+            {
+              "answer": {
+                "type": "evidence_consistent_for_review",
+                "evidenceIds": ["E-01"]
+              },
+              "rankedObservationIndexes": [0],
+              "importanceScores": [0.9],
+              "nextActions": [
+                {
+                  "type": "review_evidence_and_limitations",
+                  "evidenceIds": ["E-01"]
+                }
+              ]
+            }
+            """, EvidenceIds, 1));
+    }
+
+    [Theory]
+    [InlineData("[0, 0]")]
+    [InlineData("[2]")]
+    [InlineData("[-1]")]
+    public void Parser_RejectsInvalidObservationRanking(string indexes)
+    {
+        Assert.Throws<InvalidDataException>(() => OpenAiInvestigationSynthesisService.Parse($$"""
+            {
+              "answer": {
+                "type": "evidence_consistent_for_review",
+                "evidenceIds": ["E-01"]
+              },
+              "rankedObservationIndexes": {{indexes}},
+              "nextActions": [
+                {
+                  "type": "review_evidence_and_limitations",
+                  "evidenceIds": ["E-01"]
+                }
+              ]
+            }
+            """, EvidenceIds, 2));
     }
 
     private static GeneratedInvestigationSynthesis ParseWithInterpretation(
@@ -107,12 +148,11 @@ public sealed class InvestigationSynthesisContractTests
         string evidenceIds) =>
         OpenAiInvestigationSynthesisService.Parse($$"""
             {
-              "interpretation": [
-                {
-                  "type": "{{type}}",
-                  "evidenceIds": {{evidenceIds}}
-                }
-              ],
+              "answer": {
+                "type": "{{type}}",
+                "evidenceIds": {{evidenceIds}}
+              },
+              "rankedObservationIndexes": [0],
               "nextActions": [
                 {
                   "type": "review_evidence_and_limitations",
@@ -120,5 +160,5 @@ public sealed class InvestigationSynthesisContractTests
                 }
               ]
             }
-            """, EvidenceIds);
+            """, EvidenceIds, 1);
 }

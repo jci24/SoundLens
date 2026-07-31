@@ -22,11 +22,15 @@ public sealed class PutInvestigationReviewHandler(IInvestigationSessionStore inv
                 command.Verdict,
                 string.IsNullOrWhiteSpace(command.ReviewerNote)
                     ? null
-                    : command.ReviewerNote.Trim());
+                    : command.ReviewerNote.Trim(),
+                command.AssessmentAgreement,
+                string.IsNullOrWhiteSpace(command.AssessmentNote)
+                    ? null
+                    : command.AssessmentNote.Trim());
             var activity = new InvestigationActivityEvent(
                 session.Activity.Count + 1,
-                "Keep the final verification decision with the engineer.",
-                "Engineer review recorded.",
+                "Keep AI-assessment feedback separate from the final engineer decision.",
+                "AI-assessment feedback and engineer review recorded.",
                 "completed",
                 session.EvidenceReferences.Select(reference => reference.EvidenceId).ToArray(),
                 []);

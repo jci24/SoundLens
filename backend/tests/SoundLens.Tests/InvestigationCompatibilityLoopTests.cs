@@ -63,10 +63,17 @@ public sealed class InvestigationCompatibilityLoopTests
             Assert.Equal("available", result.GroundedFindings!.SynthesisStatus);
             Assert.NotEmpty(result.GroundedFindings.Observed);
             Assert.All(
-                result.GroundedFindings.Interpretation.Concat(result.GroundedFindings.NextActions),
+                new[] { result.GroundedFindings.Answer! }
+                    .Concat(result.GroundedFindings.NextActions),
                 finding => Assert.All(finding.EvidenceIds, evidenceId =>
                     Assert.Contains(result.EvidenceReferences, reference =>
                         reference.EvidenceId == evidenceId)));
+            Assert.NotEmpty(result.GroundedFindings.KeyFindings);
+            Assert.NotEmpty(result.GroundedFindings.PrimaryEvidenceIds);
+            Assert.True(result.GroundedFindings.PrimaryEvidenceIds.Count <= 2);
+            Assert.All(result.GroundedFindings.KeyFindings, finding =>
+                Assert.Contains(result.GroundedFindings.Observed, observed =>
+                    observed.Text == finding.Text && observed.EvidenceIds.SequenceEqual(finding.EvidenceIds)));
             Assert.Equal("comparison_integrity", result.CompatibilityEvidence!.EvidenceType);
             Assert.Equal("limited", result.CompatibilityEvidence.Status);
             Assert.Equal(
@@ -415,10 +422,12 @@ public sealed class InvestigationCompatibilityLoopTests
             Assert.Equal(InvestigationStatuses.AwaitingApproval, result.Status);
             Assert.Equal("unavailable", result.GroundedFindings!.SynthesisStatus);
             Assert.NotEmpty(result.GroundedFindings.Observed);
-            Assert.Empty(result.GroundedFindings.Interpretation);
+            Assert.Null(result.GroundedFindings.Answer);
+            Assert.Empty(result.GroundedFindings.KeyFindings);
+            Assert.Empty(result.GroundedFindings.PrimaryEvidenceIds);
             Assert.Single(result.GroundedFindings.NextActions);
             Assert.Contains(result.Limitations, limitation =>
-                limitation.Contains("AI interpretation", StringComparison.Ordinal));
+                limitation.Contains("AI answer", StringComparison.Ordinal));
         }
         finally
         {
@@ -464,6 +473,8 @@ public sealed class InvestigationCompatibilityLoopTests
             Assert.Contains("- Decision: No decision", noDecisionExport!.Markdown);
             Assert.Contains("### E-01 — Comparison integrity", noDecisionExport.Markdown);
             Assert.Contains("AI selected, backend rendered", noDecisionExport.Markdown);
+            Assert.Contains("### Key findings — AI ordered, deterministic text", noDecisionExport.Markdown);
+            Assert.Contains("### Primary evidence — ordinal selection, no score", noDecisionExport.Markdown);
 
             var invalidReview = await client.PutAsJsonAsync(
                 "/api/investigations/current/review",
@@ -475,6 +486,18 @@ public sealed class InvestigationCompatibilityLoopTests
                 });
             Assert.Equal(HttpStatusCode.BadRequest, invalidReview.StatusCode);
 
+            var incompleteAssessmentReview = await client.PutAsJsonAsync(
+                "/api/investigations/current/review",
+                new
+                {
+                    revision = awaitingReview.Revision,
+                    verdict = InvestigationVerdicts.NoDecision,
+                    reviewerNote = (string?)null,
+                    assessmentAgreement = InvestigationAssessmentAgreements.PartiallyAgree,
+                    assessmentNote = ""
+                });
+            Assert.Equal(HttpStatusCode.BadRequest, incompleteAssessmentReview.StatusCode);
+
             var reviewed = await PostAndReadAsync<InvestigationSession>(
                 client,
                 "/api/investigations/current/review",
@@ -482,11 +505,14 @@ public sealed class InvestigationCompatibilityLoopTests
                 {
                     revision = awaitingReview.Revision,
                     verdict = InvestigationVerdicts.Accept,
-                    reviewerNote = "Reviewed against the external release criterion."
+                    reviewerNote = "Reviewed against the external release criterion.",
+                    assessmentAgreement = InvestigationAssessmentAgreements.Agree,
+                    assessmentNote = (string?)null
                 },
                 HttpMethod.Put);
             Assert.Equal(InvestigationStatuses.Completed, reviewed.Status);
             Assert.Equal(InvestigationVerdicts.Accept, reviewed.Review!.Verdict);
+            Assert.Equal(InvestigationAssessmentAgreements.Agree, reviewed.Review.AssessmentAgreement);
 
             var staleReview = await client.PutAsJsonAsync(
                 "/api/investigations/current/review",
@@ -501,6 +527,7 @@ public sealed class InvestigationCompatibilityLoopTests
             var markdown = await client.GetFromJsonAsync<InvestigationMarkdownExportResponse>(
                 "/api/investigations/current/export/markdown");
             Assert.Contains("- Decision: Accept", markdown!.Markdown);
+            Assert.Contains("- AI-assessment agreement: Agree", markdown.Markdown);
             Assert.Contains("Reviewed against the external release criterion.", markdown.Markdown);
             Assert.Contains(reviewed.Plan!.Fingerprint, markdown.Markdown);
             Assert.All(reviewed.EvidenceReferences, reference =>
@@ -738,9 +765,10 @@ public sealed class InvestigationCompatibilityLoopTests
                 .Select(reference => reference.EvidenceId)
                 .ToArray();
             return Task.FromResult(new GeneratedInvestigationSynthesis(
-                [new InvestigationFindingStatement(
+                new InvestigationFindingStatement(
                     "The measured evidence is suitable for bounded engineer review.",
-                    evidenceIds)],
+                    evidenceIds),
+                [0],
                 [new InvestigationFindingStatement(
                     "Review the cited evidence and its limitations before deciding.",
                     evidenceIds)]));

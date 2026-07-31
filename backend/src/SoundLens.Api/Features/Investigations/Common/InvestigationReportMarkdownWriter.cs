@@ -111,12 +111,21 @@ public static class InvestigationReportMarkdownWriter
         var findings = investigation.GroundedFindings!;
         builder.AppendLine("## Findings");
         builder.AppendLine();
+        builder.AppendLine($"### Answer — AI selected, backend rendered ({findings.SynthesisStatus})");
+        if (findings.Answer is null) builder.AppendLine("- Not available.");
+        else AddStatements(builder, [findings.Answer]);
+        builder.AppendLine();
+        builder.AppendLine("### Key findings — AI ordered, deterministic text");
+        if (findings.KeyFindings.Count == 0) builder.AppendLine("- Not available.");
+        else AddStatements(builder, findings.KeyFindings);
+        builder.AppendLine();
         builder.AppendLine("### Observed — deterministic");
         AddStatements(builder, findings.Observed);
         builder.AppendLine();
-        builder.AppendLine($"### Interpretation — AI selected, backend rendered ({findings.SynthesisStatus})");
-        if (findings.Interpretation.Count == 0) builder.AppendLine("- Not available.");
-        else AddStatements(builder, findings.Interpretation);
+        builder.AppendLine("### Primary evidence — ordinal selection, no score");
+        builder.AppendLine(findings.PrimaryEvidenceIds.Count == 0
+            ? "- Not available."
+            : $"- {string.Join(", ", findings.PrimaryEvidenceIds)}");
         builder.AppendLine();
         builder.AppendLine("### Next actions");
         AddStatements(builder, findings.NextActions);
@@ -143,8 +152,10 @@ public static class InvestigationReportMarkdownWriter
 
     private static void AddReview(StringBuilder builder, InvestigationSession investigation)
     {
-        builder.AppendLine("## Engineer review");
+        builder.AppendLine("## Human review");
         builder.AppendLine();
+        builder.AppendLine($"- AI-assessment agreement: {AssessmentAgreementLabel(investigation.Review?.AssessmentAgreement)}");
+        builder.AppendLine($"- AI-assessment note: {investigation.Review?.AssessmentNote ?? "None"}");
         builder.AppendLine($"- Verdict: {VerdictLabel(investigation.Review?.Verdict)}");
         builder.AppendLine($"- Reviewer note: {investigation.Review?.ReviewerNote ?? "None"}");
         builder.AppendLine();
@@ -180,6 +191,14 @@ public static class InvestigationReportMarkdownWriter
         InvestigationVerdicts.NeedsInvestigation => "Needs investigation",
         InvestigationVerdicts.Reject => "Reject",
         _ => "No decision"
+    };
+
+    private static string AssessmentAgreementLabel(string? agreement) => agreement switch
+    {
+        InvestigationAssessmentAgreements.Agree => "Agree",
+        InvestigationAssessmentAgreements.PartiallyAgree => "Partially agree",
+        InvestigationAssessmentAgreements.Disagree => "Disagree",
+        _ => "Not reviewed"
     };
 
     private static string MetricLabel(string key) => key switch

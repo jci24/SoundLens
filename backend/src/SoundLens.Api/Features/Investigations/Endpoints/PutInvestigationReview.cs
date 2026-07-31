@@ -45,6 +45,15 @@ public sealed class PutInvestigationReview
                 .WithMessage("Select a supported engineer verdict.");
             RuleFor(command => command.ReviewerNote)
                 .MaximumLength(2_000);
+            RuleFor(command => command.AssessmentAgreement)
+                .Must(agreement => InvestigationAssessmentAgreements.Allowed.Contains(agreement))
+                .WithMessage("Select a supported AI-assessment review.");
+            RuleFor(command => command.AssessmentNote)
+                .MaximumLength(2_000);
+            RuleFor(command => command.AssessmentNote)
+                .Must(note => !string.IsNullOrWhiteSpace(note))
+                .When(command => InvestigationAssessmentAgreements.RequiresNote(command.AssessmentAgreement))
+                .WithMessage("Explain partial agreement or disagreement with the AI assessment.");
         }
     }
 }
