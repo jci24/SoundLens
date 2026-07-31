@@ -18,6 +18,9 @@ For each session capture:
 - whether the AI-selected capabilities matched the engineer's intended evidence
 - which selected capabilities felt necessary, unnecessary, or missing and whether the engineer revised the question
 - whether evidence, methods, limitations, and citations were trusted
+- whether the concise answer and key-finding order matched the participant's reading of the evidence
+- the participant's AI-assessment agreement and the concrete reason for partial agreement or disagreement
+- observed SoundLens completion time compared with reported active time for the recent workflow
 - whether the verdict and exported package reduced review or handoff effort
 - file-handling, deployment, procurement, and security blockers
 - willingness to repeat the workflow with another real pair

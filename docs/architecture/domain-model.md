@@ -1,6 +1,6 @@
 # Domain Model
 
-Last updated: 2026-07-30
+Last updated: 2026-07-31
 
 ## Current Domain
 
@@ -49,9 +49,10 @@ The active product domain is one temporary audio-verification investigation.
 ### Grounded Findings
 
 - Deterministic observed statements are derived from completed current-run evidence.
-- AI selects only backend-allowlisted qualitative interpretation and next-action types and cites current-run `E-01` through `E-04`; the backend renders their prose.
-- Unknown types or citations invalidate the whole AI synthesis. Generated measurements, causal or perceptual conclusions, physical-SPL, compliance, pass/fail, and verdict language are not representable in the model contract.
-- Model failure preserves deterministic findings and an explicit limitation.
+- AI selects one backend-allowlisted answer, up to three unique observation indexes in relevance order, and allowlisted next actions with current-run citations.
+- The backend copies ranked finding text from deterministic observations and derives at most two primary evidence IDs from answer and finding citation order. No score or confidence exists in the contract.
+- Unknown fields, indexes, types, or citations invalidate the whole synthesis. Generated measurements, causal or perceptual conclusions, physical-SPL, compliance, pass/fail, and verdict language are not representable.
+- Model failure preserves all deterministic findings, exposes no primary-evidence claim, and adds an explicit limitation.
 
 ### Public Activity Event
 
@@ -60,7 +61,8 @@ The active product domain is one temporary audio-verification investigation.
 
 ### Engineer Review
 
-- Session-scoped `Accept`, `Needs investigation`, `Reject`, or `No decision` verdict plus a bounded optional note.
+- Optional session-scoped AI-assessment agreement: `Agree`, `Partially agree`, `Disagree`, or `Not reviewed`; partial agreement and disagreement require a bounded note.
+- Independent `Accept`, `Needs investigation`, `Reject`, or `No decision` verdict plus a bounded optional reviewer note.
 - AI cannot populate or infer this field.
 - Missing review means `No decision`.
 - Saving revalidates the revision and moves the investigation to `completed`.

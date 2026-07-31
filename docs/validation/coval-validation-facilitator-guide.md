@@ -55,6 +55,8 @@ Observe:
 - whether they revise the question or context to correct the plan
 - whether they understand that deterministic tools produce measurements
 - whether they distinguish observed evidence from AI interpretation
+- whether the concise answer and key-finding order help or distort their review
+- which AI-assessment agreement they choose and why
 - whether methods, scope, provenance, and limitations are visible enough
 - whether they understand that the engineer owns the verdict
 - whether export would support review or handoff
@@ -117,6 +119,8 @@ Before the first participant:
 - ask the stand-in to identify who plans, who computes, who interprets, and who decides
 
 Record only the dry-run date, duration, deviations, and material corrections in the repository.
+
+Time the current SoundLens task and compare it only with the participant's reported active time for the recent workflow. Treat this as directional validation evidence, not a controlled productivity benchmark.
 
 The current package audit is recorded in [coval-validation-package-audit.md](coval-validation-package-audit.md).
 
