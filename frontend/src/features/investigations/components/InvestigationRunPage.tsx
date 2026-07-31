@@ -76,6 +76,7 @@ const InvestigationRunPage = () => {
     completedEvidenceCount + skippedStepCount
   )
   const isSynthesisPhase = Boolean(currentActivity) && (
+    currentActivity!.action.toLowerCase().includes('ai answer') ||
     currentActivity!.action.toLowerCase().includes('interpretation') ||
     currentActivity!.action.toLowerCase().includes('synthesis') ||
     currentActivity!.action.toLowerCase().includes('structured evidence')

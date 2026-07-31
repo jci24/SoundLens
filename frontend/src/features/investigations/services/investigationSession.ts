@@ -8,6 +8,7 @@ import type {
   IInvestigationWaveformEvidence,
   ITimeWaveformResponse,
   IPutInvestigationRequest,
+  TInvestigationAssessmentAgreement,
   TInvestigationVerdict,
 } from '../types'
 
@@ -164,12 +165,20 @@ export const approveInvestigationPlan = async (
 export const putInvestigationReview = async (
   revision: number,
   verdict: TInvestigationVerdict,
-  reviewerNote: string
+  reviewerNote: string,
+  assessmentAgreement: TInvestigationAssessmentAgreement,
+  assessmentNote: string
 ): Promise<IInvestigationSession> => {
   const response = await fetch(`${API_BASE_URL}/api/investigations/current/review`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ revision, verdict, reviewerNote }),
+    body: JSON.stringify({
+      revision,
+      verdict,
+      reviewerNote,
+      assessmentAgreement,
+      assessmentNote,
+    }),
   })
   if (!response.ok) {
     throw new Error(await readError(response, 'The engineer review could not be saved.'))

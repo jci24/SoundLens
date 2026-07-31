@@ -5,6 +5,7 @@ import {
   generateInvestigationPlan,
   getInvestigationSpectrum,
   getInvestigationWaveform,
+  putInvestigationReview,
   readInvestigationRunStream,
 } from './investigationSession'
 
@@ -182,6 +183,31 @@ describe('readInvestigationRunStream', () => {
       signalIds: ['reference-1', 'target-1'],
       startTimeSeconds: null,
       endTimeSeconds: null,
+    })
+  })
+
+  it('submits AI-assessment feedback separately from the engineer verdict', async () => {
+    const reviewed = createInvestigationFixture({ status: 'completed' })
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => reviewed,
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await putInvestigationReview(
+      9,
+      'needs_investigation',
+      'Repeat the controlled test.',
+      'partially_agree',
+      'The answer omitted the timing limitation.'
+    )
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      revision: 9,
+      verdict: 'needs_investigation',
+      reviewerNote: 'Repeat the controlled test.',
+      assessmentAgreement: 'partially_agree',
+      assessmentNote: 'The answer omitted the timing limitation.',
     })
   })
 })

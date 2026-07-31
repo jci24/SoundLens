@@ -244,9 +244,11 @@ export interface IInvestigationFindingStatement {
 
 export interface IInvestigationGroundedFindings {
   synthesisStatus: 'available' | 'unavailable'
+  answer: IInvestigationFindingStatement | null
+  keyFindings: IInvestigationFindingStatement[]
   observed: IInvestigationFindingStatement[]
-  interpretation: IInvestigationFindingStatement[]
   nextActions: IInvestigationFindingStatement[]
+  primaryEvidenceIds: string[]
   limitations: string[]
 }
 
@@ -256,9 +258,17 @@ export type TInvestigationVerdict =
   | 'reject'
   | 'no_decision'
 
+export type TInvestigationAssessmentAgreement =
+  | 'not_reviewed'
+  | 'agree'
+  | 'partially_agree'
+  | 'disagree'
+
 export interface IInvestigationReview {
   verdict: TInvestigationVerdict
   reviewerNote: string | null
+  assessmentAgreement: TInvestigationAssessmentAgreement
+  assessmentNote: string | null
 }
 
 export interface IFrequencySpectrumResponse {

@@ -1,0 +1,80 @@
+.investigation-evidence-workspace {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.investigation-evidence-group {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    h3 {
+      margin: 0;
+      font-size: var(--font-md);
+    }
+
+    span {
+      color: var(--sl-text-muted);
+      font-family: var(--font-mono);
+      font-size: var(--font-xs);
+    }
+  }
+
+  .investigation-results__evidence-card {
+    overflow: clip;
+
+    > summary {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.9rem 1rem;
+      cursor: pointer;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      strong {
+        display: block;
+        margin-top: 0.2rem;
+        font-size: var(--font-lg);
+      }
+
+      > svg {
+        color: var(--sl-text-muted);
+        transition: transform 160ms ease;
+      }
+    }
+
+    &[open] {
+      > summary {
+        border-bottom: 1px solid var(--sl-hairline);
+
+        > svg {
+          transform: rotate(180deg);
+        }
+      }
+    }
+  }
+
+  &__body {
+    display: grid;
+  }
+}
+
+@media (max-width: 700px) {
+  .investigation-evidence-group .investigation-results__evidence-card > summary {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+
+    .investigation-results__status {
+      display: none;
+    }
+  }
+}
