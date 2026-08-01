@@ -34,9 +34,9 @@ The planner and reviewer receive the same revision-bound input and do not see ea
 - The engineer owns clarification, revision, approval, and the final decision.
 - Traces expose inputs, public findings, source references, limitations, status, latency, and cost, never private reasoning.
 
-## Candidate Review Contract
+## Review Contract
 
-A later implementation may return:
+The application-owned contract types and strict parser now define:
 
 - `contractVersion` and `investigationRevision`;
 - status `clear`, `warnings`, or `blocked`;
@@ -44,7 +44,7 @@ A later implementation may return:
 - severity, concise summary, application-owned source references, and a recommended engineer action;
 - explicit limitations.
 
-The contract is directional until a dedicated contract slice defines and tests the production types. The committed evaluation cases use the same closed finding categories so later results can be compared consistently.
+The parser rejects unknown fields, invalid or stale revisions, unsupported status/category/severity values, duplicate finding or source identifiers, unavailable source references, inconsistent status and severity, and text or collection bounds. It is not wired to a model, endpoint, investigation session, or frontend. The committed evaluation cases use the same closed finding categories so later results can be compared consistently.
 
 ## Evaluation Dataset
 
