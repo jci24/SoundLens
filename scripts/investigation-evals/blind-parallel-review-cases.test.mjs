@@ -27,6 +27,7 @@ const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 function validateDataset(dataset) {
   const failures = []
   if (dataset?.contractVersion !== '1.0') failures.push('contractVersion must be 1.0')
+  if (dataset?.dataClassification !== 'synthetic') failures.push('dataClassification must be synthetic')
   if (!Array.isArray(dataset?.cases) || dataset.cases.length !== 8) {
     return [...failures, 'cases must contain exactly eight entries']
   }
@@ -110,8 +111,9 @@ test('the validator rejects duplicate IDs, invalid ordering, enums, references, 
       approvalState: 'approved',
     },
   }
-  const failures = validateDataset({ contractVersion: '2.0', cases: Array(8).fill(invalidCase) })
+  const failures = validateDataset({ contractVersion: '2.0', dataClassification: 'customer', cases: Array(8).fill(invalidCase) })
   assert.ok(failures.some((failure) => failure.includes('contractVersion')))
+  assert.ok(failures.some((failure) => failure.includes('dataClassification')))
   assert.ok(failures.some((failure) => failure.includes('must be unique')))
   assert.ok(failures.some((failure) => failure.includes('order must be contiguous')))
   assert.ok(failures.some((failure) => failure.includes('is unsupported')))

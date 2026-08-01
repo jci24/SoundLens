@@ -1,5 +1,6 @@
 {
   "contractVersion": "1.0",
+  "dataClassification": "synthetic",
   "cases": [
     {
       "id": "constant-speed-to-acceleration",

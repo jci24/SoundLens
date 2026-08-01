@@ -52,6 +52,14 @@ The parser rejects unknown fields, invalid or stale revisions, unsupported statu
 
 Each case contains ordered source documents, expected finding categories, required source references, prohibited claims, and an expected approval state. The dataset is synthetic and contains no customer or captured audio data.
 
+Run a contract-only validation without an API key:
+
+```bash
+dotnet run --file scripts/investigation-evals/run-blind-parallel-review-evals.cs -- --validate-only
+```
+
+With the existing server-side OpenAI configuration available, omit `--validate-only` to run the canonical planner and blind reviewer concurrently. Results are written to ignored timestamped JSON under `artifacts/investigation-evals/`. Use `--case <id>` for one case or `--output <path>` to override the artifact path. The runner refuses datasets not explicitly classified as synthetic.
+
 ## Advancement Gate
 
 Compare the current single planner with planner-plus-reviewer on fixed and held-out cases. Measure critical-change detection, missing-question and missing-evidence recall, false-warning rate, unsupported assumptions, capability selection, engineer corrections, approval time, repeatability, parse failures, latency, and model cost.
