@@ -258,6 +258,8 @@ Begin with a single manager-style orchestrator:
 
 Do not begin with a network of autonomous agents. Multi-agent orchestration adds latency, cost, failure modes, and evaluation complexity. Add a specialist only when its context and tools are meaningfully separate, such as a future report composer or workflow reviewer, and only when benchmarks show it outperforms the single orchestrator.
 
+The evaluation-only [blind parallel plan review](blind-parallel-plan-review.md) experiment defines the first candidate specialist: an isolated, read-only scope and change reviewer evaluated beside the canonical planner. It changes no runtime behavior or roadmap commitment unless its benchmark gate passes.
+
 The model provider must remain behind application-owned planning, capability, evidence, policy, and trace interfaces. The product should not depend on one provider's tool schema.
 
 ## User Experience Direction
