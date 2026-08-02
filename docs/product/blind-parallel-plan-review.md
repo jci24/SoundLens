@@ -60,6 +60,17 @@ dotnet run --file scripts/investigation-evals/run-blind-parallel-review-evals.cs
 
 With the existing server-side OpenAI configuration available, omit `--validate-only` to run the canonical planner and blind reviewer concurrently. Results are written to ignored timestamped JSON under `artifacts/investigation-evals/`. Use `--case <id>` for one case or `--output <path>` to override the artifact path. The runner refuses datasets not explicitly classified as synthetic.
 
+Grade one or more runner artifacts deterministically:
+
+```bash
+node scripts/investigation-evals/grade-blind-parallel-review-evals.mjs \
+  artifacts/investigation-evals/fixed.json \
+  artifacts/investigation-evals/held-out.json \
+  --output artifacts/investigation-evals/benchmark.json
+```
+
+The grader measures exact label and source-reference coverage, intervention behavior, clear-control warnings, parse failures, prohibited-claim text hits, and latency. It does not use a model judge or choose non-critical thresholds. [`blind-parallel-review-benchmark.md`](blind-parallel-review-benchmark.md) records the first human gate decision.
+
 ## Advancement Gate
 
 Compare the current single planner with planner-plus-reviewer on fixed and held-out cases. Measure critical-change detection, missing-question and missing-evidence recall, false-warning rate, unsupported assumptions, capability selection, engineer corrections, approval time, repeatability, parse failures, latency, and model cost.
@@ -72,7 +83,7 @@ Fabricated measurements, unauthorized capabilities, unsupported calibration or c
 
 1. Define the strict reviewer contract, parser, validation, and unit tests without orchestration.
 2. Add an evaluation-only parallel runner and ignored diagnostic artifacts.
-3. Benchmark fixed and held-out cases and record a go/no-go decision.
+3. Benchmark fixed and held-out cases and record a go/no-go decision. The first benchmark is complete and is a no-go for product integration.
 4. If the gate passes, expose validated warnings and source links in Plan Review.
 5. Bind warnings and approval to investigation revision and fingerprint.
 6. Evaluate an evidence-sufficiency reviewer only for measurable incremental value.

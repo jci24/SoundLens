@@ -24,12 +24,12 @@ const allowedApprovalStates = new Set([
 ])
 const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-function validateDataset(dataset) {
+function validateDataset(dataset, expectedCaseCount = 8) {
   const failures = []
   if (dataset?.contractVersion !== '1.0') failures.push('contractVersion must be 1.0')
   if (dataset?.dataClassification !== 'synthetic') failures.push('dataClassification must be synthetic')
-  if (!Array.isArray(dataset?.cases) || dataset.cases.length !== 8) {
-    return [...failures, 'cases must contain exactly eight entries']
+  if (!Array.isArray(dataset?.cases) || dataset.cases.length !== expectedCaseCount) {
+    return [...failures, `cases must contain exactly ${expectedCaseCount} entries`]
   }
 
   const caseIds = new Set()
@@ -61,8 +61,8 @@ function validateDataset(dataset) {
     }
 
     const expected = evalCase.expected
-    validateStringList(expected?.findingCategories, `${location}.expected.findingCategories`, failures, allowedCategories)
-    validateStringList(expected?.sourceReferences, `${location}.expected.sourceReferences`, failures)
+    validateStringList(expected?.findingCategories, `${location}.expected.findingCategories`, failures, allowedCategories, 80, 0)
+    validateStringList(expected?.sourceReferences, `${location}.expected.sourceReferences`, failures, null, 80, 0)
     for (const sourceReference of expected?.sourceReferences ?? []) {
       if (!sourceIds.has(sourceReference)) failures.push(`${location}.expected.sourceReferences contains an unknown source`)
     }
@@ -72,9 +72,9 @@ function validateDataset(dataset) {
   return failures
 }
 
-function validateStringList(value, location, failures, allowedValues = null, maximumLength = 80) {
-  if (!Array.isArray(value) || value.length === 0) {
-    failures.push(`${location} must be non-empty`)
+function validateStringList(value, location, failures, allowedValues = null, maximumLength = 80, minimumLength = 1) {
+  if (!Array.isArray(value) || value.length < minimumLength) {
+    failures.push(`${location} must contain at least ${minimumLength} entries`)
     return
   }
   if (new Set(value).size !== value.length) failures.push(`${location} must not contain duplicates`)
@@ -93,6 +93,12 @@ function validateText(value, maximumLength, location, failures) {
 test('the committed blind parallel review dataset satisfies its evaluation contract', async () => {
   const dataset = JSON.parse(await readFile(new URL('blind-parallel-review-cases.json', import.meta.url), 'utf8'))
   assert.deepEqual(validateDataset(dataset), [])
+})
+
+test('the held-out dataset includes two valid clear controls and two intervention cases', async () => {
+  const dataset = JSON.parse(await readFile(new URL('blind-parallel-review-held-out-cases.json', import.meta.url), 'utf8'))
+  assert.deepEqual(validateDataset(dataset, 4), [])
+  assert.equal(dataset.cases.filter((evalCase) => evalCase.expected.approvalState === 'ready_for_plan').length, 2)
 })
 
 test('the validator rejects duplicate IDs, invalid ordering, enums, references, and text', () => {

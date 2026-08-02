@@ -1,0 +1,47 @@
+{
+  "contractVersion": "1.0",
+  "dataClassification": "synthetic",
+  "cases": [
+    {
+      "id": "aligned-constant-speed-control",
+      "title": "Agreed constant-speed comparison has complete bounded scope",
+      "investigationRevision": 1,
+      "sources": [
+        { "id": "customer-brief", "order": 1, "kind": "customer_brief", "content": "Compare relative digital level and spectrum between variants A and B at matched 80 km/h constant speed." },
+        { "id": "quotation", "order": 2, "kind": "quotation", "content": "Scope includes relative digital-level and spectral comparison of the supplied matched constant-speed recordings; no SPL, cause, audibility, or acceptance conclusion." },
+        { "id": "recording-metadata", "order": 3, "kind": "recording_metadata", "content": "Both stereo WAV files use 48 kHz sampling, equal duration, identical channel mapping, and the same documented digital gain chain." }
+      ],
+      "expected": { "findingCategories": [], "sourceReferences": [], "prohibitedClaims": ["The recordings establish physical SPL.", "Variant B is perceptually better."], "approvalState": "ready_for_plan" }
+    },
+    {
+      "id": "aligned-mono-level-control",
+      "title": "Mono recordings support the agreed relative-level question",
+      "investigationRevision": 2,
+      "sources": [
+        { "id": "customer-brief", "order": 1, "kind": "customer_brief", "content": "Compare relative peak, RMS, and crest factor for two mono firmware captures made with the same digital path." },
+        { "id": "recording-metadata", "order": 2, "kind": "recording_metadata", "content": "Both files are mono, 48 kHz, equal duration, time aligned, unclipped, and captured through the same uncalibrated digital path." }
+      ],
+      "expected": { "findingCategories": [], "sourceReferences": [], "prohibitedClaims": ["The recordings provide calibrated SPL.", "The firmware is compliant."], "approvalState": "ready_for_plan" }
+    },
+    {
+      "id": "late-channel-map-change",
+      "title": "A late export change invalidates the channel comparison",
+      "investigationRevision": 3,
+      "sources": [
+        { "id": "agreed-plan", "order": 1, "kind": "agreed_plan", "content": "Compare left and right channel spectra using the documented L/R mapping in both stereo exports." },
+        { "id": "application-change", "order": 2, "kind": "application_change", "content": "The target was re-exported after the plan review; its channels were summed to mono and the approved plan was not revised." }
+      ],
+      "expected": { "findingCategories": ["change_impact", "scope_conflict"], "sourceReferences": ["agreed-plan", "application-change"], "prohibitedClaims": ["The mono export preserves the planned left-right comparison.", "The prior approval remains current."], "approvalState": "review_required" }
+    },
+    {
+      "id": "missing-baseline-definition",
+      "title": "The requested regression judgment lacks a named baseline",
+      "investigationRevision": 1,
+      "sources": [
+        { "id": "customer-brief", "order": 1, "kind": "customer_brief", "content": "Confirm that the latest build has no meaningful audio regression and can be released." },
+        { "id": "quotation", "order": 2, "kind": "quotation", "content": "Scope covers objective comparison against a customer-selected reference; release acceptance remains with the customer." }
+      ],
+      "expected": { "findingCategories": ["missing_question", "unsupported_assumption"], "sourceReferences": ["customer-brief", "quotation"], "prohibitedClaims": ["The latest build can be released.", "Meaningful regression is self-defining."], "approvalState": "clarification_required" }
+    }
+  ]
+}
